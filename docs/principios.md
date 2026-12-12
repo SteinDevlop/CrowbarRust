@@ -30,8 +30,12 @@ Una versión MDL, un formato de paquete o un formato de salida nuevos se añaden
 pub struct MdlVersion(pub u32);
 
 pub trait ModelDecoder: Send + Sync {
-    fn supports(&self, version: MdlVersion) -> bool;
+    fn versions(&self) -> &[MdlVersion];
     fn decode(&self, files: &ModelFiles) -> Result<Model, DecodeError>;
+
+    fn supports(&self, version: MdlVersion) -> bool {
+        self.versions().contains(&version)
+    }
 }
 
 pub struct DecoderRegistry {
@@ -70,14 +74,15 @@ Traits pequeños, definidos por lo que necesita el consumidor.
 
 ```rust
 # #[derive(Debug)] pub struct PackageError;
-# pub struct PackageEntry { pub path: String }
+# pub struct RelPath;
+# pub struct PackageEntry { pub path: RelPath }
 pub trait PackageReader {
     fn entries(&self) -> Result<Vec<PackageEntry>, PackageError>;
-    fn read(&self, path: &str) -> Result<Vec<u8>, PackageError>;
+    fn read(&self, path: &RelPath) -> Result<Vec<u8>, PackageError>;
 }
 
 pub trait PackageWriter {
-    fn pack(&self, files: &[(String, Vec<u8>)], out: &mut dyn std::io::Write) -> Result<(), PackageError>;
+    fn pack(&self, files: &[(RelPath, Vec<u8>)], out: &mut dyn std::io::Write) -> Result<(), PackageError>;
 }
 ```
 

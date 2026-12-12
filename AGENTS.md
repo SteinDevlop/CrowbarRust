@@ -24,6 +24,7 @@ Si dos fuentes se contradicen, gana la primera y se reporta la contradicción:
 | Tarea | Documento |
 |---|---|
 | Entender qué hay que construir | `docs/requisitos.md` |
+| Elegir y ejecutar una tarea | `docs/plan/README.md` |
 | Diseñar o revisar un tipo, trait o módulo | `docs/principios.md` |
 | Saber en qué crate va algo | `docs/repositorio.md` |
 | Entender dependencias y flujo de datos | `docs/arquitectura.md` |

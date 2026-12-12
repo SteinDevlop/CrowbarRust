@@ -16,6 +16,7 @@ Reescritura en Rust de [Crowbar](https://steamcommunity.com/groups/CrowbarTool),
 | [docs/repositorio.md](docs/repositorio.md) | Organización del repositorio |
 | [docs/convenciones.md](docs/convenciones.md) | Código, errores, tests y Git |
 | [docs/tecnologias.md](docs/tecnologias.md) | Stack y dependencias |
+| [docs/plan/](docs/plan/README.md) | Plan de trabajo por fases y tareas |
 | [docs/migracion.md](docs/migracion.md) | Mapa del legacy y fases |
 | [docs/decisiones.md](docs/decisiones.md) | Decisiones y preguntas abiertas |
 

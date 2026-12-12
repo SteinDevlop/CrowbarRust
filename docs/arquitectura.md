@@ -40,7 +40,8 @@ Estas reglas se comprobarán en CI a partir de `cargo metadata`.
 | `GameLocator` | Bibliotecas de Steam, `gameinfo.txt`, rutas de búsqueda | `cr-game` |
 | `ToolRunner` | `studiomdl`, HLMV, Hammer, juego | `cr-tools` (nativo, Proton) |
 | `WorkshopDownloader` / `WorkshopPublisher` | Workshop | `cr-workshop` |
-| `FileStore` / `SettingsStore` | Archivos y configuración | `cr-platform` |
+| `ModelSource` | Leer un modelo y sus archivos | `cr-platform`, `PackageSource` |
+| `FileStore` / `SettingsStore` | Escritura y configuración | `cr-platform` |
 | `ProgressSink` | Progreso y avisos | `apps/` |
 
 ## Flujo: descompilar (F-02, F-04)
@@ -49,7 +50,7 @@ Estas reglas se comprobarán en CI a partir de `cargo metadata`.
 sequenceDiagram
     participant UI as cli / gui
     participant UC as DecompileModel
-    participant FS as FileStore o PackageReader
+    participant FS as ModelSource
     participant D as ModelDecoder
     participant E as ModelExporter
     UI->>UC: origen, destino, opciones
@@ -58,7 +59,7 @@ sequenceDiagram
     D-->>UC: Model
     UC->>E: export(model, opciones)
     E-->>UC: archivos generados
-    UC->>FS: escribir
+    UC->>FS: escribir con FileStore
     UC-->>UI: informe y avisos
 ```
 
