@@ -1,0 +1,67 @@
+# Migración desde el legacy
+
+Se reescribe el comportamiento, no se traduce línea a línea.
+
+## Mapa
+
+Rutas relativas a `ProyectosBase_Legacy/`.
+
+| Legacy | Destino |
+|---|---|
+| `Crowbar/Core/GameModel/SourceModel*/*MdlFile*`, `CompiledFiles/` | `cr-mdl` |
+| `…/SourceQcFile*`, `SourceSmdFile*`, `SourceVtaFile*`, `SourceVrdFile*` | `cr-export` |
+| `…/SourceCommon/`, `SourceGlobal/` | `cr-domain` y `cr-mdl/common` |
+| `Crowbar/Core/Decompiler/`, `Compiler/`, `Packer/`, `Unpacker/` | casos de uso en `cr-app` |
+| `Crowbar/Core/GamePackage/` | `cr-package` |
+| `Crowbar/Core/GameSetup/`, `GameApp/` | `cr-game` |
+| `Crowbar/Core/Viewer/`, `MappingTool/` | `cr-tools` |
+| `Crowbar/Core/Steam/`, `SteamAppInfos/`, `CrowbarSteamPipe/` | `cr-workshop`, `cr-steam-helper` |
+| `Crowbar/Core/- Application/AppSettings.vb` | `cr-platform` |
+| `Crowbar/Widgets/` | `cr-gui` (rediseño) |
+| `CrowbarLauncher/`, `Core/Updater/` | No se porta por ahora (no figura en la directiva) |
+
+Las reglas por juego de `SteamAppInfos/` pasan a ser datos o implementaciones de un trait, no ramas en el caso de uso.
+
+## Versiones MDL en el legacy
+
+Según `SourceModel.Create`. Es la referencia de paridad, no una garantía de que cada caso funcione.
+
+| Versión | Clase | Nota en el código |
+|---|---|---|
+| 06 | `SourceModel06` | |
+| 10 | `SourceModel10` | |
+| 2531 | `SourceModel2531` | |
+| 27–31 | `SourceModel31` | «NOT FULLY IMPLEMENTED YET» |
+| 32 | `SourceModel32` | «NOT FULLY IMPLEMENTED YET» |
+| 35, 36 | `SourceModel36` | «NOT FULLY IMPLEMENTED YET» |
+| 37 | `SourceModel37` | «NOT FULLY IMPLEMENTED YET» |
+| 44–49, 54–56, 58, 59 | `SourceModel49` | |
+| 52 | `SourceModel52` | «TODO: Finish» |
+| 53 | `SourceModel53` | «TODO: Finish» |
+
+Las versiones 04 y 14 están desactivadas. 38 y 57 aparecen en `SupportedMdlVersion` pero `Create` no tiene decodificador para ellas.
+
+## Fases
+
+Cada fase termina con un binario utilizable y sus tests en verde en ambos SO.
+
+| Fase | Entrega | Requisitos |
+|---|---|---|
+| 0 | Workspace, CI, `deny.toml`, comprobación de dependencias entre capas | NF-02, NF-04 |
+| 1 | CLI: descompilar v44–49 a QC/SMD | F-01, F-02, F-05–F-07, F-19 |
+| 2 | VPK/GMA: leer y desempaquetar; lotes | F-03, F-04, F-12 |
+| 3 | Compilar, visor, Proton | F-08–F-10 |
+| 4 | Empaquetar, revisión, rutas de búsqueda, VTF, inspector | F-11, F-15–F-18 |
+| 5 | GUI y modo oscuro | F-21 |
+| 6 | Workshop | F-13, F-14 |
+| 7 | Resto de versiones MDL, DMX, conversor de imágenes | F-20, F-22 |
+
+El autorigger (A-01) queda fuera de las fases.
+
+## Cómo portar un módulo
+
+1. Leer el código legacy y anotar entradas, salidas y casos especiales.
+2. Generar la salida de referencia con Crowbar legacy sobre un modelo propio.
+3. Escribir el test de paridad.
+4. Implementar siguiendo `principios.md`.
+5. Documentar toda diferencia intencionada con el legacy.
