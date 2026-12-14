@@ -7,10 +7,17 @@ license = "CC-BY-SA-3.0"
 [dependencies]
 eframe = { workspace = true }
 egui = { workspace = true }
-toml = { workspace = true }
+rfd = { workspace = true }
 serde = { workspace = true }
+toml = { workspace = true }
 
 cr-app = { path = "../../crates/cr-app" }
+cr-platform = { path = "../../crates/cr-platform" }
+cr-package = { path = "../../crates/cr-package" }
+cr-mdl = { path = "../../crates/cr-mdl" }
+cr-texture = { path = "../../crates/cr-texture" }
+cr-game = { path = "../../crates/cr-game" }
+cr-tools = { path = "../../crates/cr-tools" }
 
 [dev-dependencies]
 

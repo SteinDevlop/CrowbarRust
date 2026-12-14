@@ -1,27 +1,23 @@
 #![allow(dead_code)]
+#![allow(clippy::new_without_default)]
 
 //! cr-gui — binario de escritorio de CrowbarRust.
-//!
-//! Punto de entrada. La lógica de negocio vive en `cr-app`; `cr-gui` solo
-//! conecta casos de uso con la interfaz de `egui`/`eframe`.
+//! Punto de entrada. Usa la librería `cr_gui` (estado, pantallas y widgets).
 
-mod app;
-mod job;
-mod screens;
-mod strings;
-mod theme;
-
-use cr_gui::app::AppContext;
-use cr_gui::job::Job;
-use cr_gui::screens::{
-    AutorigScreen, CheckScreen, CompileScreen, DecompileScreen, GamesScreen, InspectScreen,
-    OptionsScreen, PackScreen, TextureScreen, UnpackScreen, ViewScreen,
+use cr_app::tools::ThemeChoice;
+use cr_gui::{
+    app_state::{AppState, TomlSettingsStore},
+    apply_theme,
+    screens::{
+        AutorigScreen, CheckScreen, CompileScreen, DecompileScreen, GamesScreen, InspectScreen,
+        OptionsScreen, PackScreen, TextureScreen, UnpackScreen, ViewScreen,
+    },
 };
 
 fn main() {
     let options = eframe::NativeOptions::default();
     let _ = eframe::run_native(
-        strings::title::APP,
+        "CrowbarRust",
         options,
         Box::new(|cc| Ok(Box::new(CrowbarApp::new(cc)))),
     );
@@ -29,8 +25,7 @@ fn main() {
 
 /// Aplicación principal de la GUI.
 struct CrowbarApp {
-    jobs: Vec<Job>,
-    app_ctx: AppContext,
+    app_state: AppState,
     active_screen: ActiveScreen,
     games: GamesScreen,
     compile: CompileScreen,
@@ -62,10 +57,16 @@ enum ActiveScreen {
 }
 
 impl CrowbarApp {
-    fn new(_cc: &eframe::CreationContext<'_>) -> Self {
+    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let store = TomlSettingsStore::default();
+        let app_state = AppState::new(Box::new(store));
+
+        // Aplicar tema inicial
+        let dark = matches!(app_state.theme, ThemeChoice::Dark);
+        apply_theme(&cc.egui_ctx, dark);
+
         Self {
-            jobs: Vec::new(),
-            app_ctx: AppContext::default(),
+            app_state,
             active_screen: ActiveScreen::default(),
             games: GamesScreen::default(),
             compile: CompileScreen::default(),
@@ -84,64 +85,99 @@ impl CrowbarApp {
 
 impl eframe::App for CrowbarApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        // Menú lateral con botones para cada pantalla
-        egui::Panel::left("nav_panel")
-            .default_size(180.0)
-            .show(ui, |ui| {
-                ui.heading(strings::title::APP);
-                ui.separator();
+        // Barra lateral de navegación (mockup: left sidebar)
+        egui::Panel::left("nav_panel").show(ui, |ui| {
+            ui.heading(egui::RichText::new("CrowbarRust").size(18.0).strong());
+            ui.separator();
 
-                if ui.button("Juegos").clicked() {
-                    self.active_screen = ActiveScreen::Games;
-                }
-                if ui.button("Compilar").clicked() {
-                    self.active_screen = ActiveScreen::Compile;
-                }
-                if ui.button("Ver").clicked() {
-                    self.active_screen = ActiveScreen::View;
-                }
-                if ui.button("Opciones").clicked() {
-                    self.active_screen = ActiveScreen::Options;
-                }
-                if ui.button("Descompilar").clicked() {
-                    self.active_screen = ActiveScreen::Decompile;
-                }
-                if ui.button("Desempaquetar").clicked() {
-                    self.active_screen = ActiveScreen::Unpack;
-                }
-                if ui.button("Empaquetar").clicked() {
-                    self.active_screen = ActiveScreen::Pack;
-                }
-                if ui.button("Inspector").clicked() {
-                    self.active_screen = ActiveScreen::Inspect;
-                }
-                if ui.button("Revisión").clicked() {
-                    self.active_screen = ActiveScreen::Check;
-                }
-                if ui.button("Vista previa VTF").clicked() {
-                    self.active_screen = ActiveScreen::Texture;
-                }
-                if ui.button("Autorig").clicked() {
-                    self.active_screen = ActiveScreen::Autorig;
-                }
+            ui.label(
+                egui::RichText::new("Library")
+                    .strong()
+                    .size(11.0)
+                    .color(egui::Color32::from_gray(150)),
+            );
+            if ui.button("Set Up Games").clicked() {
+                self.active_screen = ActiveScreen::Games;
+            }
+            ui.button("Download").clicked();
+            if ui.button("Unpack").clicked() {
+                self.active_screen = ActiveScreen::Unpack;
+            }
 
-                ui.separator();
-                ui.label(format!("Pantalla: {:?}", self.active_screen));
-            });
+            ui.separator();
+            ui.label(
+                egui::RichText::new("Model")
+                    .strong()
+                    .size(11.0)
+                    .color(egui::Color32::from_gray(150)),
+            );
+            if ui.button("Preview").clicked() {
+                self.active_screen = ActiveScreen::Texture;
+            }
+            if ui.button("Decompile").clicked() {
+                self.active_screen = ActiveScreen::Decompile;
+            }
+            if ui.button("Compile").clicked() {
+                self.active_screen = ActiveScreen::Compile;
+            }
+            if ui.button("Autorig").clicked() {
+                self.active_screen = ActiveScreen::Autorig;
+            }
+            if ui.button("View").clicked() {
+                self.active_screen = ActiveScreen::View;
+            }
+
+            ui.separator();
+            ui.label(
+                egui::RichText::new("Release")
+                    .strong()
+                    .size(11.0)
+                    .color(egui::Color32::from_gray(150)),
+            );
+            if ui.button("Pack").clicked() {
+                self.active_screen = ActiveScreen::Pack;
+            }
+            ui.button("Publish").clicked();
+
+            ui.separator();
+            ui.label(
+                egui::RichText::new("App")
+                    .strong()
+                    .size(11.0)
+                    .color(egui::Color32::from_gray(150)),
+            );
+            if ui.button("Options").clicked() {
+                self.active_screen = ActiveScreen::Options;
+            }
+            ui.button("Help").clicked();
+            ui.button("About").clicked();
+            ui.button("Update").clicked();
+
+            ui.separator();
+            if ui.button("Theme").clicked() {
+                let is_dark = matches!(self.app_state.theme, ThemeChoice::Dark);
+                self.app_state.theme = if is_dark {
+                    ThemeChoice::Light
+                } else {
+                    ThemeChoice::Dark
+                };
+                apply_theme(ui.ctx(), !is_dark);
+            }
+        });
 
         // Contenido principal
         egui::CentralPanel::default().show(ui, |ui| match self.active_screen {
-            ActiveScreen::Games => self.games.show(ui, &mut self.app_ctx),
-            ActiveScreen::Compile => self.compile.show(ui, &mut self.app_ctx),
-            ActiveScreen::View => self.view.show(ui, &mut self.app_ctx),
-            ActiveScreen::Options => self.options.show(ui, &mut self.app_ctx),
-            ActiveScreen::Decompile => self.decompile.show(ui, &mut self.app_ctx),
-            ActiveScreen::Unpack => self.unpack.show(ui, &mut self.app_ctx),
-            ActiveScreen::Pack => self.pack.show(ui, &mut self.app_ctx),
-            ActiveScreen::Inspect => self.inspect.show(ui, &mut self.app_ctx),
-            ActiveScreen::Check => self.check.show(ui, &mut self.app_ctx),
-            ActiveScreen::Texture => self.texture.show(ui, &mut self.app_ctx),
-            ActiveScreen::Autorig => self.autorig.show(ui, &mut self.app_ctx),
+            ActiveScreen::Games => self.games.show(ui, &mut self.app_state),
+            ActiveScreen::Compile => self.compile.show(ui, &mut self.app_state),
+            ActiveScreen::View => self.view.show(ui, &mut self.app_state),
+            ActiveScreen::Options => self.options.show(ui, &mut self.app_state),
+            ActiveScreen::Decompile => self.decompile.show(ui, &mut self.app_state),
+            ActiveScreen::Unpack => self.unpack.show(ui, &mut self.app_state),
+            ActiveScreen::Pack => self.pack.show(ui, &mut self.app_state),
+            ActiveScreen::Inspect => self.inspect.show(ui, &mut self.app_state),
+            ActiveScreen::Check => self.check.show(ui, &mut self.app_state),
+            ActiveScreen::Texture => self.texture.show(ui, &mut self.app_state),
+            ActiveScreen::Autorig => self.autorig.show(ui, &mut self.app_state),
         });
     }
 }

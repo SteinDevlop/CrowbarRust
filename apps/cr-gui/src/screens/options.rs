@@ -1,108 +1,100 @@
 #![allow(dead_code)]
 
-//! cr-gui::screens::options — pantalla de opciones y tema (F-21).
-//!
-//! View-model sin `egui`: permite elegir el tema de la interfaz y guardar la
-//! configuración mediante `SettingsStore`.
+//! cr-gui::screens::options — pantalla "Options" (F-21).
 
-use crate::theme::{ThemeSettings, TomlSettingsStore};
-use cr_app::tools::{Settings, SettingsStore, ThemeChoice};
+use crate::app_state::AppState;
+use crate::{card, screen_title};
 
-/// Pantalla de opciones de la aplicación.
+#[derive(Default)]
 pub struct OptionsScreen {
-    theme: ThemeSettings,
-    store: TomlSettingsStore,
+    load_error: Option<String>,
+    save_error: Option<String>,
 }
 
 impl OptionsScreen {
     pub fn new() -> Self {
-        Self {
-            theme: ThemeSettings::System,
-            store: TomlSettingsStore::default(),
-        }
+        Self::default()
     }
 
-    pub fn with_store(store: TomlSettingsStore) -> Self {
-        Self {
-            theme: ThemeSettings::System,
-            store,
-        }
-    }
-
-    pub fn theme(&self) -> ThemeChoice {
-        self.theme.into()
-    }
-
-    pub fn set_theme(&mut self, choice: ThemeChoice) {
-        self.theme = ThemeSettings::from(choice);
-    }
-
-    pub fn load_settings(&mut self) -> Result<(), String> {
-        let settings = self.store.load().map_err(|e| format!("{e:?}"))?;
-        self.theme = ThemeSettings::from(settings.theme);
-        Ok(())
-    }
-
-    pub fn save_settings(&self) -> Result<(), String> {
-        let settings = Settings {
-            games: Vec::new(),
-            theme: self.theme.into(),
-        };
-        self.store.save(&settings).map_err(|e| format!("{e:?}"))
-    }
-
-    /// Dibuja la pantalla con `egui`.
-    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        ui.heading("Opciones");
+    pub fn show(&mut self, ui: &mut egui::Ui, state: &mut AppState) {
+        screen_title(ui, "Options");
         ui.separator();
 
-        ui.label("Tema de la interfaz:");
-        ui.horizontal(|ui| {
-            if ui
-                .radio_value(&mut self.theme, ThemeSettings::System, "Sistema")
-                .clicked()
-            {
-                ui.ctx().set_visuals(egui::Visuals::default());
-            }
-            if ui
-                .radio_value(&mut self.theme, ThemeSettings::Light, "Claro")
-                .clicked()
-            {
-                ui.ctx().set_visuals(egui::Visuals::light());
-            }
-            if ui
-                .radio_value(&mut self.theme, ThemeSettings::Dark, "Oscuro")
-                .clicked()
-            {
-                ui.ctx().set_visuals(egui::Visuals::dark());
-            }
+        card(ui, |ui| {
+            ui.label("Tema de la interfaz");
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                if ui
+                    .radio_value(
+                        &mut state.theme,
+                        cr_app::tools::ThemeChoice::System,
+                        "Sistema",
+                    )
+                    .changed()
+                {
+                    crate::theme::apply_theme(ui.ctx(), false);
+                }
+                if ui
+                    .radio_value(&mut state.theme, cr_app::tools::ThemeChoice::Light, "Claro")
+                    .changed()
+                {
+                    crate::theme::apply_theme(ui.ctx(), false);
+                }
+                if ui
+                    .radio_value(&mut state.theme, cr_app::tools::ThemeChoice::Dark, "Oscuro")
+                    .changed()
+                {
+                    crate::theme::apply_theme(ui.ctx(), true);
+                }
+            });
+
+            ui.separator();
+            ui.label(format!("Tema actual: {:?}", state.theme));
+
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                if ui.button("Guardar configuración").clicked() {
+                    state.save_settings();
+                }
+                if ui.button("Cargar configuración").clicked() {
+                    state.load_settings();
+                }
+            });
         });
 
         ui.separator();
 
-        if ui.button("Guardar configuración").clicked() {
-            if let Err(e) = self.save_settings() {
-                ui.colored_label(egui::Color32::RED, format!("Error al guardar: {e:?}"));
+        card(ui, |ui| {
+            ui.label("Juegos configurados");
+            ui.separator();
+
+            if state.games.is_empty() {
+                ui.label("No hay juegos configurados.");
             } else {
-                ui.label("Configuración guardada.");
+                let rows: Vec<(usize, bool, String, String)> = state
+                    .games
+                    .iter()
+                    .enumerate()
+                    .map(|(i, game)| {
+                        (
+                            i,
+                            state.selected_game == Some(i),
+                            game.name.clone(),
+                            format!("({:?})", game.engine),
+                        )
+                    })
+                    .collect();
+                for (i, selected, name, engine) in rows {
+                    ui.horizontal(|ui| {
+                        if ui.selectable_label(selected, &name).clicked() {
+                            state.select_game(i);
+                        }
+                        ui.label(engine);
+                    });
+                }
             }
-        }
-
-        if ui.button("Cargar configuración").clicked() {
-            if let Err(e) = self.load_settings() {
-                ui.colored_label(egui::Color32::RED, format!("Error al cargar: {e:?}"));
-            } else {
-                ui.label("Configuración cargada.");
-            }
-        }
-
-        ui.separator();
-        ui.label(format!("Tema actual: {:?}", self.theme()));
-    }
-}
-
-impl Default for OptionsScreen {
-    fn default() -> Self {
-        Self::new()
+        });
     }
 }

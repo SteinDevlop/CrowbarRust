@@ -1,94 +1,152 @@
 #![allow(dead_code)]
 
-//! cr-gui::screens::compile — pantalla de compilación (F-08).
-//!
-//! View-model sin `egui`: requiere un juego con `studiomdl` y un archivo QC.
-//! Ejecuta la compilación en un trabajo de segundo plano.
+//! cr-gui::screens::compile — pantalla "Compile" (F-08).
 
-use crate::job::JobState;
-use cr_app::tools::GameSetup;
+use crate::app_state::{AppState, compile_model_impl};
+use crate::{card, primary_button, screen_title, secondary_button, text_input};
 
-/// Pantalla de compilar un modelo con studiomdl.
+/// Pantalla de compilación.
+#[derive(Default)]
 pub struct CompileScreen {
-    game: Option<GameSetup>,
-    qc: Option<String>,
-    job_state: JobState,
+    qc_path: String,
+    output_path: String,
+    extra_opts: String,
+    job_running: bool,
+    job_done: bool,
+    job_error: Option<String>,
+    last_job_name: Option<String>,
 }
 
 impl CompileScreen {
     pub fn new() -> Self {
-        Self {
-            game: None,
-            qc: None,
-            job_state: JobState::Done,
-        }
+        Self::default()
     }
 
-    pub fn set_game(&mut self, game: Option<GameSetup>) {
-        self.game = game;
-    }
-
-    pub fn set_qc(&mut self, path: &str) {
-        self.qc = Some(path.to_string());
-    }
-
-    pub fn game(&self) -> Option<&GameSetup> {
-        self.game.as_ref()
-    }
-
-    pub fn qc(&self) -> Option<&str> {
-        self.qc.as_deref()
-    }
-
-    pub fn run_enabled(&self) -> bool {
-        self.game.is_some() && self.qc.is_some() && !matches!(self.job_state, JobState::Running)
-    }
-
-    pub fn job_state(&self) -> &JobState {
-        &self.job_state
-    }
-
-    pub fn set_job_state(&mut self, state: JobState) {
-        self.job_state = state;
-    }
-
-    /// Dibuja la pantalla con `egui`.
-    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        ui.heading("Compilar modelo");
+    pub fn show(&mut self, ui: &mut egui::Ui, state: &mut AppState) {
+        screen_title(ui, "Compile");
         ui.separator();
 
-        match &self.game {
-            Some(game) => {
-                ui.label(format!("Juego: {}", game.name));
-                ui.label(format!("studiomdl: {}", game.studiomdl.display()));
-            }
-            None => {
-                ui.label("Juego: (ninguno seleccionado)");
-            }
-        }
+        state.reap_jobs();
 
-        ui.horizontal(|ui| {
-            ui.label("Archivo QC:");
-            let qc_text = self.qc.as_deref().unwrap_or("");
-            let mut qc_edit = qc_text.to_string();
-            if ui.text_edit_singleline(&mut qc_edit).changed() {
-                self.set_qc(&qc_edit);
-            }
+        card(ui, |ui| {
+            ui.label("Paths");
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label("QC input:");
+                let mut qc = self.qc_path.clone();
+                if text_input(ui, &mut qc, "Ruta al archivo .qc").changed() {
+                    self.qc_path = qc;
+                }
+                if secondary_button(ui, "Examinar...").clicked()
+                    && let Some(p) = rfd::FileDialog::new()
+                        .add_filter("QC files", &["qc"])
+                        .pick_file()
+                {
+                    self.qc_path = p.to_string_lossy().to_string();
+                }
+            });
+
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label("Output to:");
+                let mut out = self.output_path.clone();
+                if text_input(ui, &mut out, "Carpeta de salida").changed() {
+                    self.output_path = out;
+                }
+                if secondary_button(ui, "Examinar...").clicked()
+                    && let Some(p) = rfd::FileDialog::new().pick_folder()
+                {
+                    self.output_path = p.to_string_lossy().to_string();
+                }
+            });
         });
 
         ui.separator();
-        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
-        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
 
-        if ui.button("Compilar").clicked() && self.run_enabled() {
-            // La lógica de ejecución se conecta en P5-T05 con el Job de cr-gui::job
-            ui.label("Compilación solicitada (pendiente de conexión con Job)");
+        card(ui, |ui| {
+            ui.label("Options");
+            ui.separator();
+
+            if let Some(game) = state.selected_game() {
+                ui.label(format!("Juego: {}", game.name));
+                ui.label(format!("studiomdl: {}", game.studiomdl.to_string_lossy()));
+            } else {
+                ui.label(egui::RichText::new("No hay juego seleccionado").weak());
+            }
+
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label("Direct options:");
+                let mut opts = self.extra_opts.clone();
+                if text_input(ui, &mut opts, "-fastbuild").changed() {
+                    self.extra_opts = opts;
+                }
+            });
+
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                let can_run = state.selected_game().is_some()
+                    && !self.qc_path.is_empty()
+                    && !self.job_running;
+                if can_run
+                    && primary_button(ui, "Compile").clicked()
+                    && let Some(game) = state.selected_game()
+                {
+                    self.job_running = true;
+                    self.job_done = false;
+                    self.job_error = None;
+                    let qc = self.qc_path.clone();
+                    let game = game.clone();
+                    state.spawn_job("compile", move |sink, _cancel| {
+                        compile_model_impl(&game, &qc, sink)
+                    });
+                    self.last_job_name = Some("compile".to_string());
+                }
+                if self.job_done && primary_button(ui, "Recompile").clicked() {
+                    self.job_done = false;
+                    self.job_error = None;
+                    if let Some(game) = state.selected_game() {
+                        self.job_running = true;
+                        let qc = self.qc_path.clone();
+                        let game = game.clone();
+                        state.spawn_job("compile", move |sink, _cancel| {
+                            compile_model_impl(&game, &qc, sink)
+                        });
+                        self.last_job_name = Some("compile".to_string());
+                    }
+                }
+                if let Some(e) = &self.job_error {
+                    ui.label(
+                        egui::RichText::new(e).color(egui::Color32::from_rgb(0xF8, 0x71, 0x71)),
+                    );
+                }
+            });
+        });
+
+        if self.job_running {
+            let has_running = state.jobs.iter().any(|j| !j.is_terminal());
+            if !has_running {
+                self.job_running = false;
+                if let Some(last) = state.log_messages().last() {
+                    if last.contains("Error") || last.contains("error") {
+                        self.job_error = Some(last.clone());
+                    } else if last.contains("Finalizado") {
+                        self.job_done = true;
+                    }
+                }
+            }
         }
-    }
-}
 
-impl Default for CompileScreen {
-    fn default() -> Self {
-        Self::new()
+        if !state.log_messages().is_empty() {
+            ui.separator();
+            ui.label("Output Log:");
+            for msg in state.log_messages().iter().rev().take(20) {
+                ui.label(egui::RichText::new(msg).monospace().size(12.0));
+            }
+        }
     }
 }

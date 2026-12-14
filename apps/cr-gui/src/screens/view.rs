@@ -1,98 +1,128 @@
 #![allow(dead_code)]
 
-//! cr-gui::screens::view — pantalla de ver modelo (F-09).
-//!
-//! View-model sin `egui`: requiere un juego con `model_viewer` y un archivo MDL.
+//! cr-gui::screens::view — pantalla "View" (F-09).
 
-use crate::job::JobState;
-use cr_app::tools::GameSetup;
+use crate::app_state::{AppState, view_model_impl};
+use crate::{card, primary_button, screen_title, secondary_button, text_input};
 
-/// Pantalla de abrir un modelo en el visor del juego.
+/// Pantalla de ver modelo.
+#[derive(Default)]
 pub struct ViewScreen {
-    game: Option<GameSetup>,
-    model: Option<String>,
-    job_state: JobState,
+    model_path: String,
+    job_running: bool,
+    job_done: bool,
+    job_error: Option<String>,
 }
 
 impl ViewScreen {
     pub fn new() -> Self {
-        Self {
-            game: None,
-            model: None,
-            job_state: JobState::Done,
-        }
+        Self::default()
     }
 
-    pub fn set_game(&mut self, game: Option<GameSetup>) {
-        self.game = game;
-    }
-
-    pub fn set_model(&mut self, path: &str) {
-        self.model = Some(path.to_string());
-    }
-
-    pub fn game(&self) -> Option<&GameSetup> {
-        self.game.as_ref()
-    }
-
-    pub fn model(&self) -> Option<&str> {
-        self.model.as_deref()
-    }
-
-    pub fn run_enabled(&self) -> bool {
-        self.game.as_ref().is_some_and(|g| g.model_viewer.is_some())
-            && self.model.is_some()
-            && !matches!(self.job_state, JobState::Running)
-    }
-
-    pub fn job_state(&self) -> &JobState {
-        &self.job_state
-    }
-
-    pub fn set_job_state(&mut self, state: JobState) {
-        self.job_state = state;
-    }
-
-    /// Dibuja la pantalla con `egui`.
-    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        ui.heading("Ver modelo");
+    pub fn show(&mut self, ui: &mut egui::Ui, state: &mut AppState) {
+        screen_title(ui, "View");
         ui.separator();
 
-        match &self.game {
-            Some(game) => {
+        state.reap_jobs();
+
+        card(ui, |ui| {
+            ui.label("Modelo");
+            ui.separator();
+
+            if let Some(game) = state.selected_game() {
                 ui.label(format!("Juego: {}", game.name));
                 match &game.model_viewer {
-                    Some(viewer) => ui.label(format!("Visor: {}", viewer.display())),
-                    None => ui.colored_label(egui::Color32::RED, "Sin visor configurado"),
+                    Some(v) => ui.label(format!("Visor: {}", v.to_string_lossy())),
+                    None => ui.label(egui::RichText::new("Sin visor configurado").weak()),
                 };
+            } else {
+                ui.label(egui::RichText::new("No hay juego seleccionado").weak());
             }
-            None => {
-                ui.label("Juego: (ninguno seleccionado)");
-            }
-        }
 
-        ui.horizontal(|ui| {
-            ui.label("Archivo MDL:");
-            let model_text = self.model.as_deref().unwrap_or("");
-            let mut model_edit = model_text.to_string();
-            if ui.text_edit_singleline(&mut model_edit).changed() {
-                self.set_model(&model_edit);
-            }
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label("Archivo MDL:");
+                let mut model = self.model_path.clone();
+                if text_input(ui, &mut model, "Ruta al archivo .mdl").changed() {
+                    self.model_path = model;
+                }
+                if secondary_button(ui, "Examinar...").clicked()
+                    && let Some(p) = rfd::FileDialog::new()
+                        .add_filter("MDL files", &["mdl"])
+                        .pick_file()
+                {
+                    self.model_path = p.to_string_lossy().to_string();
+                }
+            });
         });
 
         ui.separator();
-        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
-        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
 
-        if ui.button("Abrir visor").clicked() && self.run_enabled() {
-            // La lógica de ejecución se conecta en P5-T05 con el Job de cr-gui::job
-            ui.label("Visor solicitado (pendiente de conexión con Job)");
+        card(ui, |ui| {
+            ui.label("Acción");
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                let can_run = state
+                    .selected_game()
+                    .map(|g| g.model_viewer.is_some())
+                    .unwrap_or(false)
+                    && !self.model_path.is_empty()
+                    && !self.job_running;
+                if can_run
+                    && primary_button(ui, "Abrir visor").clicked()
+                    && let Some(game) = state.selected_game()
+                {
+                    self.job_running = true;
+                    self.job_done = false;
+                    self.job_error = None;
+                    let model = self.model_path.clone();
+                    let game = game.clone();
+                    state.spawn_job("view", move |sink, _cancel| {
+                        view_model_impl(&game, &model, sink)
+                    });
+                }
+                if self.job_done && primary_button(ui, "Reopen").clicked() {
+                    self.job_done = false;
+                    self.job_error = None;
+                    if let Some(game) = state.selected_game() {
+                        self.job_running = true;
+                        let model = self.model_path.clone();
+                        let game = game.clone();
+                        state.spawn_job("view", move |sink, _cancel| {
+                            view_model_impl(&game, &model, sink)
+                        });
+                    }
+                }
+                if let Some(e) = &self.job_error {
+                    ui.label(
+                        egui::RichText::new(e).color(egui::Color32::from_rgb(0xF8, 0x71, 0x71)),
+                    );
+                }
+            });
+        });
+
+        if self.job_running {
+            let has_running = state.jobs.iter().any(|j| !j.is_terminal());
+            if !has_running {
+                self.job_running = false;
+                if let Some(last) = state.log_messages().last() {
+                    if last.contains("Error") || last.contains("error") {
+                        self.job_error = Some(last.clone());
+                    } else if last.contains("Finalizado") {
+                        self.job_done = true;
+                    }
+                }
+            }
         }
-    }
-}
 
-impl Default for ViewScreen {
-    fn default() -> Self {
-        Self::new()
+        if !state.log_messages().is_empty() {
+            ui.separator();
+            ui.label("Output Log:");
+            for msg in state.log_messages().iter().rev().take(20) {
+                ui.label(egui::RichText::new(msg).monospace().size(12.0));
+            }
+        }
     }
 }

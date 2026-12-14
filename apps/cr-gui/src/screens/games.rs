@@ -1,99 +1,95 @@
 #![allow(dead_code)]
 
-//! cr-gui::screens::games — pantalla de juegos detectados (F-09).
-//!
-//! View-model sin `egui`: lista los juegos detectados por `cr_game::setup`
-//! y permite seleccionar uno como activo.
+//! cr-gui::screens::games — pantalla "Set Up Games" (F-09).
 
-use crate::job::JobState;
-use cr_app::tools::GameSetup;
+use crate::app_state::AppState;
+use crate::{card, primary_button, screen_title, secondary_button, text_input};
 
 /// Pantalla de selección de juegos.
+#[derive(Default)]
 pub struct GamesScreen {
-    games: Vec<GameSetup>,
-    selected: Option<usize>,
-    job_state: JobState,
+    library_path: String,
 }
 
 impl GamesScreen {
     pub fn new() -> Self {
-        Self {
-            games: Vec::new(),
-            selected: None,
-            job_state: JobState::Done,
-        }
+        Self::default()
     }
 
-    pub fn set_games(&mut self, games: Vec<GameSetup>) {
-        self.games = games;
-        self.selected = if self.games.is_empty() { None } else { Some(0) };
-    }
-
-    pub fn games(&self) -> &[GameSetup] {
-        &self.games
-    }
-
-    pub fn select(&mut self, index: usize) {
-        if index < self.games.len() {
-            self.selected = Some(index);
-        }
-    }
-
-    pub fn selected_name(&self) -> Option<&str> {
-        self.selected
-            .and_then(|i| self.games.get(i))
-            .map(|g| g.name.as_str())
-    }
-
-    pub fn selected_game(&self) -> Option<&GameSetup> {
-        self.selected.and_then(|i| self.games.get(i))
-    }
-
-    pub fn job_state(&self) -> &JobState {
-        &self.job_state
-    }
-
-    pub fn set_job_state(&mut self, state: JobState) {
-        self.job_state = state;
-    }
-
-    pub fn run_enabled(&self) -> bool {
-        self.selected.is_some() && !matches!(self.job_state, JobState::Running)
-    }
-
-    /// Dibuja la pantalla con `egui`.
-    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        ui.heading("Juegos detectados");
+    pub fn show(&mut self, ui: &mut egui::Ui, state: &mut AppState) {
+        screen_title(ui, "Set Up Games");
         ui.separator();
 
-        if self.games.is_empty() {
-            ui.label("No se detectaron juegos.");
-        } else {
-            for (i, game) in self.games.iter().enumerate() {
-                let selected = self.selected == Some(i);
-                if ui.selectable_label(selected, &game.name).clicked() {
-                    self.selected = Some(i);
+        card(ui, |ui| {
+            ui.label("Biblioteca de Steam");
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label("Ruta:");
+                let mut path = self.library_path.clone();
+                if text_input(ui, &mut path, "Ruta a Steam library").changed() {
+                    self.library_path = path;
                 }
-                ui.label(format!("  motor: {:?}", game.engine));
-                ui.label(format!("  studiomdl: {}", game.studiomdl.display()));
-                if let Some(viewer) = &game.model_viewer {
-                    ui.label(format!("  visor: {}", viewer.display()));
+                if secondary_button(ui, "Examinar...").clicked()
+                    && let Some(p) = rfd::FileDialog::new().pick_folder()
+                {
+                    self.library_path = p.to_string_lossy().to_string();
                 }
-                ui.separator();
+            });
+
+            ui.separator();
+
+            if primary_button(ui, "Detectar juegos").clicked() && !self.library_path.is_empty() {
+                let path = std::path::PathBuf::from(&self.library_path);
+                state.detect_games(&path);
             }
-            if let Some(sel) = self.selected_name() {
-                ui.label(format!("Seleccionado: {sel}"));
+
+            ui.separator();
+            ui.label(format!("Juegos: {}", state.games.len()));
+
+            if !state.games.is_empty() {
+                egui::Grid::new("games_grid").striped(true).show(ui, |ui| {
+                    ui.label("Nombre");
+                    ui.label("Motor");
+                    ui.end_row();
+                    let rows: Vec<(usize, bool, String, String)> = state
+                        .games
+                        .iter()
+                        .enumerate()
+                        .map(|(i, game)| {
+                            (
+                                i,
+                                state.selected_game == Some(i),
+                                game.name.clone(),
+                                format!("{:?}", game.engine),
+                            )
+                        })
+                        .collect();
+                    for (i, selected, name, engine) in rows {
+                        if ui.selectable_label(selected, &name).clicked() {
+                            state.select_game(i);
+                        }
+                        ui.label(engine);
+                        ui.end_row();
+                    }
+                });
+                if let Some(sel) = state.selected_game().map(|g| g.name.clone()) {
+                    ui.label(format!("Seleccionado: {sel}"));
+                }
+            }
+
+            ui.separator();
+            if state.selected_game.is_some() && primary_button(ui, "Usar este juego").clicked() {
+                state.log("Juego listo.");
+            }
+        });
+
+        if !state.log_messages().is_empty() {
+            ui.separator();
+            ui.label("Eventos:");
+            for msg in state.log_messages().iter().rev().take(10) {
+                ui.label(egui::RichText::new(msg).monospace().size(12.0));
             }
         }
-
-        ui.separator();
-        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
-        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
-    }
-}
-
-impl Default for GamesScreen {
-    fn default() -> Self {
-        Self::new()
     }
 }

@@ -1,84 +1,83 @@
 #![allow(dead_code)]
 
-//! cr-gui::screens::inspect — pantalla de inspector MDL (F-18).
-//!
-//! View-model sin `egui`: muestra el resumen de un modelo (nombre, versión,
-//! checksum, huesos, materiales, body parts, secuencias, triángulos por LOD).
+//! cr-gui::screens::inspect — pantalla "Inspector" (F-18).
 
-use cr_app::inspect::ModelSummary;
+use crate::app_state::AppState;
+use crate::{card, primary_button, screen_title, secondary_button, text_input};
 
-/// Pantalla de inspector de modelos.
+#[derive(Default)]
 pub struct InspectScreen {
-    summary: Option<ModelSummary>,
+    model_path: String,
+    summary: Option<cr_app::inspect::ModelSummary>,
+    job_running: bool,
+    job_done: bool,
+    job_error: Option<String>,
 }
 
 impl InspectScreen {
     pub fn new() -> Self {
-        Self { summary: None }
+        Self::default()
     }
 
-    pub fn set_summary(&mut self, summary: ModelSummary) {
-        self.summary = Some(summary);
-    }
-
-    pub fn summary(&self) -> Option<&ModelSummary> {
-        self.summary.as_ref()
-    }
-
-    /// Devuelve el resumen formateado como texto para mostrar en la GUI.
-    pub fn formatted_text(&self) -> String {
-        match &self.summary {
-            Some(s) => format!(
-                "MDL: {}\nversion: {}\nchecksum: {}\nbones: {}\nmaterials: {}\nbody_parts: {}\nsequences: {}\ntriangles_per_lod: {}",
-                s.name,
-                s.version,
-                s.checksum,
-                s.bones,
-                s.materials,
-                s.body_parts,
-                s.sequences,
-                s.triangles_per_lod
-                    .iter()
-                    .map(|t| t.to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-            None => String::new(),
-        }
-    }
-
-    /// Dibuja la pantalla con `egui`.
-    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        ui.heading("Inspector MDL");
+    pub fn show(&mut self, ui: &mut egui::Ui, state: &mut AppState) {
+        screen_title(ui, "Inspector");
         ui.separator();
 
-        match &self.summary {
-            Some(s) => {
-                ui.label(format!("MDL: {}", s.name));
-                ui.label(format!("Versión: {}", s.version));
-                ui.label(format!("Checksum: {}", s.checksum));
-                ui.label(format!("Huesos: {}", s.bones));
-                ui.label(format!("Materiales: {}", s.materials));
-                ui.label(format!("Body parts: {}", s.body_parts));
-                ui.label(format!("Secuencias: {}", s.sequences));
-                ui.label(format!(
-                    "Triángulos por LOD: {}",
-                    s.triangles_per_lod
-                        .iter()
-                        .map(|t| t.to_string())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ));
+        state.reap_jobs();
+
+        card(ui, |ui| {
+            ui.label("MDL:");
+            let mut model = self.model_path.clone();
+            if text_input(ui, &mut model, "Ruta al archivo .mdl").changed() {
+                self.model_path = model;
             }
-            None => {
-                ui.label("No hay modelo cargado.");
+            if secondary_button(ui, "Examinar...").clicked()
+                && let Some(p) = rfd::FileDialog::new()
+                    .add_filter("MDL files", &["mdl"])
+                    .pick_file()
+            {
+                self.model_path = p.to_string_lossy().to_string();
+            }
+        });
+
+        ui.separator();
+
+        if primary_button(ui, "Inspeccionar").clicked()
+            && !self.model_path.is_empty()
+            && !self.job_running
+        {
+            self.job_running = true;
+            self.job_error = None;
+            let model = self.model_path.clone();
+            state.spawn_job("inspect", move |sink, _cancel| {
+                crate::app_state::inspect_model_impl(std::path::Path::new(&model), sink).map(|_| ())
+            });
+        }
+
+        if self.job_running {
+            let has_running = state.jobs.iter().any(|j| !j.is_terminal());
+            if !has_running {
+                self.job_running = false;
+                if let Some(last) = state.log_messages().last() {
+                    if last.contains("Error") || last.contains("error") {
+                        self.job_error = Some(last.clone());
+                    } else if last.contains("Finalizado") {
+                        self.job_done = true;
+                    }
+                }
             }
         }
-    }
-}
 
-impl Default for InspectScreen {
-    fn default() -> Self {
-        Self::new()
+        if let Some(e) = &self.job_error {
+            ui.label(egui::RichText::new(e).color(egui::Color32::from_rgb(0xF8, 0x71, 0x71)));
+        }
+
+        if !state.log_messages().is_empty() {
+            ui.separator();
+            ui.label("Resultado:");
+            for msg in state.log_messages().iter().rev().take(10) {
+                ui.label(egui::RichText::new(msg).monospace().size(12.0));
+            }
+        }
     }
 }

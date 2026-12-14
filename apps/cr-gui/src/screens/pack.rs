@@ -1,147 +1,152 @@
 #![allow(dead_code)]
 
-//! cr-gui::screens::pack — pantalla de empaquetado (F-11).
-//!
-//! View-model sin `egui`: acepta una carpeta de entrada y un archivo de
-//! salida (VPK o GMA).
+//! cr-gui::screens::pack — pantalla "Pack" (F-11).
 
-use crate::job::JobState;
-use cr_app::ports::ProgressEvent;
+use crate::app_state::AppState;
+use crate::{card, primary_button, screen_title, secondary_button, text_input};
 
-/// Formato de paquete de salida.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PackFormat {
-    Vpk,
-    Gma,
-}
-
-/// Pantalla de empaquetar.
 pub struct PackScreen {
-    input: Option<String>,
-    output: Option<String>,
-    format: PackFormat,
-    job_state: JobState,
-    events: Vec<ProgressEvent>,
-}
-
-impl PackScreen {
-    pub fn new() -> Self {
-        Self {
-            input: None,
-            output: None,
-            format: PackFormat::Vpk,
-            job_state: JobState::Done,
-            events: Vec::new(),
-        }
-    }
-
-    pub fn set_input(&mut self, path: &str) {
-        self.input = Some(path.to_string());
-    }
-
-    pub fn set_output(&mut self, path: &str) {
-        self.output = Some(path.to_string());
-    }
-
-    pub fn set_format(&mut self, format: PackFormat) {
-        self.format = format;
-    }
-
-    pub fn run_enabled(&self) -> bool {
-        self.input.is_some()
-            && self.output.is_some()
-            && !matches!(self.job_state, JobState::Running)
-    }
-
-    pub fn input(&self) -> Option<&str> {
-        self.input.as_deref()
-    }
-
-    pub fn output(&self) -> Option<&str> {
-        self.output.as_deref()
-    }
-
-    pub fn format(&self) -> PackFormat {
-        self.format
-    }
-
-    pub fn job_state(&self) -> &JobState {
-        &self.job_state
-    }
-
-    pub fn events(&self) -> &[ProgressEvent] {
-        &self.events
-    }
-
-    pub fn set_job_state(&mut self, state: JobState) {
-        self.job_state = state;
-    }
-
-    pub fn report_event(&mut self, event: ProgressEvent) {
-        self.events.push(event);
-    }
-
-    /// Dibuja la pantalla con `egui`.
-    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        ui.heading("Empaquetar");
-        ui.separator();
-
-        ui.horizontal(|ui| {
-            ui.label("Carpeta:");
-            let input_text = self.input.as_deref().unwrap_or("");
-            let mut input_edit = input_text.to_string();
-            if ui.text_edit_singleline(&mut input_edit).changed() {
-                self.set_input(&input_edit);
-            }
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Salida:");
-            let output_text = self.output.as_deref().unwrap_or("");
-            let mut output_edit = output_text.to_string();
-            if ui.text_edit_singleline(&mut output_edit).changed() {
-                self.set_output(&output_edit);
-            }
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Formato:");
-            ui.radio_value(&mut self.format, PackFormat::Vpk, "VPK");
-            ui.radio_value(&mut self.format, PackFormat::Gma, "GMA");
-        });
-
-        ui.separator();
-        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
-        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
-
-        if ui.button("Empaquetar").clicked() && self.run_enabled() {
-            // La lógica de ejecución se conecta en P5-T05 con el Job de cr-gui::job
-            ui.label("Empaquetado solicitado (pendiente de conexión con Job)");
-        }
-
-        if !self.events.is_empty() {
-            ui.separator();
-            ui.label("Eventos:");
-            for event in &self.events {
-                match event {
-                    ProgressEvent::Started(p) => ui.label(format!("Iniciado: {}", p.as_str())),
-                    ProgressEvent::Line(line) => ui.label(line),
-                    ProgressEvent::Finished(p) => ui.label(format!("Finalizado: {}", p.as_str())),
-                    ProgressEvent::Failed(p, msg) => ui.colored_label(
-                        egui::Color32::RED,
-                        format!("Error en {}: {msg}", p.as_str()),
-                    ),
-                    ProgressEvent::Warning(w) => {
-                        ui.colored_label(egui::Color32::YELLOW, format!("Advertencia: {w:?}"))
-                    }
-                };
-            }
-        }
-    }
+    input_path: String,
+    output_path: String,
+    format: String,
+    job_running: bool,
+    job_done: bool,
+    job_error: Option<String>,
 }
 
 impl Default for PackScreen {
     fn default() -> Self {
-        Self::new()
+        Self {
+            input_path: String::new(),
+            output_path: String::new(),
+            format: "vpk".to_string(),
+            job_running: false,
+            job_done: false,
+            job_error: None,
+        }
+    }
+}
+
+impl PackScreen {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui, state: &mut AppState) {
+        screen_title(ui, "Pack");
+        ui.separator();
+
+        state.reap_jobs();
+
+        card(ui, |ui| {
+            ui.label("Input");
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label("Folder:");
+                let mut input = self.input_path.clone();
+                if text_input(ui, &mut input, "Carpeta de entrada").changed() {
+                    self.input_path = input;
+                }
+                if secondary_button(ui, "Examinar...").clicked()
+                    && let Some(p) = rfd::FileDialog::new().pick_folder()
+                {
+                    self.input_path = p.to_string_lossy().to_string();
+                }
+            });
+
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label("Output:");
+                let mut out = self.output_path.clone();
+                if text_input(ui, &mut out, "Archivo de salida (.vpk/.gma)").changed() {
+                    self.output_path = out;
+                }
+                if secondary_button(ui, "Examinar...").clicked()
+                    && let Some(p) = rfd::FileDialog::new().save_file()
+                {
+                    self.output_path = p.to_string_lossy().to_string();
+                }
+            });
+
+            ui.horizontal(|ui| {
+                ui.label("Format:");
+                ui.radio_value(&mut self.format, "vpk".to_string(), "VPK");
+                ui.radio_value(&mut self.format, "gma".to_string(), "GMA");
+            });
+        });
+
+        ui.separator();
+
+        card(ui, |ui| {
+            ui.label("Acción");
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                let can_run = !self.input_path.is_empty()
+                    && !self.output_path.is_empty()
+                    && !self.job_running;
+                if can_run && primary_button(ui, "Pack").clicked() {
+                    self.job_running = true;
+                    self.job_done = false;
+                    self.job_error = None;
+                    let input = self.input_path.clone();
+                    let output = self.output_path.clone();
+                    let format = self.format.clone();
+                    state.spawn_job("pack", move |sink, _cancel| {
+                        crate::app_state::pack_folder_impl(
+                            std::path::Path::new(&input),
+                            std::path::Path::new(&output),
+                            &format,
+                            sink,
+                        )
+                    });
+                }
+                if self.job_done && primary_button(ui, "Run Again").clicked() {
+                    self.job_done = false;
+                    self.job_error = None;
+                    self.job_running = true;
+                    let input = self.input_path.clone();
+                    let output = self.output_path.clone();
+                    let format = self.format.clone();
+                    state.spawn_job("pack", move |sink, _cancel| {
+                        crate::app_state::pack_folder_impl(
+                            std::path::Path::new(&input),
+                            std::path::Path::new(&output),
+                            &format,
+                            sink,
+                        )
+                    });
+                }
+                if let Some(e) = &self.job_error {
+                    ui.label(
+                        egui::RichText::new(e).color(egui::Color32::from_rgb(0xF8, 0x71, 0x71)),
+                    );
+                }
+            });
+        });
+
+        if self.job_running {
+            let has_running = state.jobs.iter().any(|j| !j.is_terminal());
+            if !has_running {
+                self.job_running = false;
+                if let Some(last) = state.log_messages().last() {
+                    if last.contains("Error") || last.contains("error") {
+                        self.job_error = Some(last.clone());
+                    } else if last.contains("Finalizado") {
+                        self.job_done = true;
+                    }
+                }
+            }
+        }
+
+        if !state.log_messages().is_empty() {
+            ui.separator();
+            ui.label("Output Log:");
+            for msg in state.log_messages().iter().rev().take(20) {
+                ui.label(egui::RichText::new(msg).monospace().size(12.0));
+            }
+        }
     }
 }

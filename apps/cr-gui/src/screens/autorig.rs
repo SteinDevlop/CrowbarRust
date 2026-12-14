@@ -1,46 +1,42 @@
 #![allow(dead_code)]
 
-//! cr-gui::screens::autorig — pantalla del autorigger (R-09, Q-02).
-//!
-//! Placeholder sin lógica ejecutable. Muestra las tres categorías y el texto
-//! «No disponible»; sin botones activos.
+//! cr-gui::screens::autrig — pantalla "Autorig" (R-09, Q-02).
 
-/// Pantalla del autorigger (no disponible).
-#[derive(Default)]
+use crate::{card, screen_title};
+
 pub struct AutorigScreen;
+
+impl Default for AutorigScreen {
+    fn default() -> Self {
+        Self
+    }
+}
 
 impl AutorigScreen {
     pub fn new() -> Self {
         Self
     }
 
-    /// Número de categorías mostradas (personajes, armas, objetos misceláneos).
-    pub fn category_count(&self) -> usize {
-        3
-    }
-
-    /// `true` si hay botones activos. Siempre `false` (placeholder).
-    pub fn has_active_buttons(&self) -> bool {
-        false
-    }
-
-    /// Estado de disponibilidad. Siempre "No disponible".
-    pub fn status(&self) -> &str {
-        "No disponible"
-    }
-
-    /// Dibuja la pantalla con `egui`.
-    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        ui.heading("Autorigger");
+    pub fn show(&mut self, ui: &mut egui::Ui, _state: &mut crate::app_state::AppState) {
+        screen_title(ui, "Autorig");
         ui.separator();
 
-        ui.label("Categorías disponibles:");
-        ui.label("• Personajes");
-        ui.label("• Armas");
-        ui.label("• Objetos misceláneos");
+        card(ui, |ui| {
+            ui.label("Autorigger");
+            ui.separator();
 
-        ui.separator();
-        ui.label(format!("Estado: {}", self.status()));
-        ui.label("Sin botones activos (pendiente de implementación en fase futura).");
+            ui.label("Categorías disponibles:");
+            ui.label("• Personajes");
+            ui.label("• Armas");
+            ui.label("• Objetos misceláneos");
+
+            ui.separator();
+
+            ui.label(
+                egui::RichText::new("Estado: No disponible")
+                    .color(egui::Color32::from_rgb(0xF8, 0x71, 0x71)),
+            );
+            ui.label("Sin botones activos (pendiente de implementación en fase futura).");
+        });
     }
 }

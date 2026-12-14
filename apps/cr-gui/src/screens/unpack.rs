@@ -1,143 +1,154 @@
 #![allow(dead_code)]
 
-//! cr-gui::screens::unpack — pantalla de desempaquetado (F-12).
-//!
-//! View-model sin `egui`: acepta un paquete (VPK/GMA) como entrada y una
-//! carpeta de salida. Soporta filtro opcional por nombre de archivo.
+//! cr-gui::screens::unpack — pantalla "Unpack" (F-12).
 
-use crate::job::JobState;
-use cr_app::ports::ProgressEvent;
+use crate::app_state::AppState;
+use crate::{card, primary_button, screen_title, secondary_button, text_input};
 
-/// Pantalla de desempaquetar.
+#[derive(Default)]
 pub struct UnpackScreen {
-    input: Option<String>,
-    output: Option<String>,
-    filter: Option<String>,
-    job_state: JobState,
-    events: Vec<ProgressEvent>,
+    package_path: String,
+    output_path: String,
+    filter: String,
+    job_running: bool,
+    job_done: bool,
+    job_error: Option<String>,
 }
 
 impl UnpackScreen {
     pub fn new() -> Self {
-        Self {
-            input: None,
-            output: None,
-            filter: None,
-            job_state: JobState::Done,
-            events: Vec::new(),
-        }
+        Self::default()
     }
 
-    pub fn set_input(&mut self, path: &str) {
-        self.input = Some(path.to_string());
-    }
-
-    pub fn set_output(&mut self, path: &str) {
-        self.output = Some(path.to_string());
-    }
-
-    pub fn set_filter(&mut self, pattern: &str) {
-        self.filter = Some(pattern.to_string());
-    }
-
-    pub fn run_enabled(&self) -> bool {
-        self.input.is_some()
-            && self.output.is_some()
-            && !matches!(self.job_state, JobState::Running)
-    }
-
-    pub fn input(&self) -> Option<&str> {
-        self.input.as_deref()
-    }
-
-    pub fn output(&self) -> Option<&str> {
-        self.output.as_deref()
-    }
-
-    pub fn filter(&self) -> Option<&str> {
-        self.filter.as_deref()
-    }
-
-    pub fn job_state(&self) -> &JobState {
-        &self.job_state
-    }
-
-    pub fn events(&self) -> &[ProgressEvent] {
-        &self.events
-    }
-
-    pub fn set_job_state(&mut self, state: JobState) {
-        self.job_state = state;
-    }
-
-    pub fn report_event(&mut self, event: ProgressEvent) {
-        self.events.push(event);
-    }
-
-    /// Dibuja la pantalla con `egui`.
-    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        ui.heading("Desempaquetar");
+    pub fn show(&mut self, ui: &mut egui::Ui, state: &mut AppState) {
+        screen_title(ui, "Unpack");
         ui.separator();
 
-        ui.horizontal(|ui| {
-            ui.label("Paquete:");
-            let input_text = self.input.as_deref().unwrap_or("");
-            let mut input_edit = input_text.to_string();
-            if ui.text_edit_singleline(&mut input_edit).changed() {
-                self.set_input(&input_edit);
-            }
-        });
+        state.reap_jobs();
 
-        ui.horizontal(|ui| {
-            ui.label("Salida:");
-            let output_text = self.output.as_deref().unwrap_or("");
-            let mut output_edit = output_text.to_string();
-            if ui.text_edit_singleline(&mut output_edit).changed() {
-                self.set_output(&output_edit);
-            }
-        });
-
-        ui.horizontal(|ui| {
-            ui.label("Filtro:");
-            let filter_text = self.filter.as_deref().unwrap_or("");
-            let mut filter_edit = filter_text.to_string();
-            if ui.text_edit_singleline(&mut filter_edit).changed() {
-                self.set_filter(&filter_edit);
-            }
-        });
-
-        ui.separator();
-        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
-        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
-
-        if ui.button("Desempaquetar").clicked() && self.run_enabled() {
-            // La lógica de ejecución se conecta en P5-T05 con el Job de cr-gui::job
-            ui.label("Desempaquetado solicitado (pendiente de conexión con Job)");
-        }
-
-        if !self.events.is_empty() {
+        card(ui, |ui| {
+            ui.label("Package");
             ui.separator();
-            ui.label("Eventos:");
-            for event in &self.events {
-                match event {
-                    ProgressEvent::Started(p) => ui.label(format!("Iniciado: {}", p.as_str())),
-                    ProgressEvent::Line(line) => ui.label(line),
-                    ProgressEvent::Finished(p) => ui.label(format!("Finalizado: {}", p.as_str())),
-                    ProgressEvent::Failed(p, msg) => ui.colored_label(
-                        egui::Color32::RED,
-                        format!("Error en {}: {msg}", p.as_str()),
-                    ),
-                    ProgressEvent::Warning(w) => {
-                        ui.colored_label(egui::Color32::YELLOW, format!("Advertencia: {w:?}"))
+
+            ui.horizontal(|ui| {
+                ui.label("Package:");
+                let mut pkg = self.package_path.clone();
+                if text_input(ui, &mut pkg, "Ruta al .vpk o .gma").changed() {
+                    self.package_path = pkg;
+                }
+                if secondary_button(ui, "Examinar...").clicked()
+                    && let Some(p) = rfd::FileDialog::new()
+                        .add_filter("VPK/GMA", &["vpk", "gma"])
+                        .pick_file()
+                {
+                    self.package_path = p.to_string_lossy().to_string();
+                }
+            });
+
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                ui.label("Output:");
+                let mut out = self.output_path.clone();
+                if text_input(ui, &mut out, "Carpeta de salida").changed() {
+                    self.output_path = out;
+                }
+                if secondary_button(ui, "Examinar...").clicked()
+                    && let Some(p) = rfd::FileDialog::new().pick_folder()
+                {
+                    self.output_path = p.to_string_lossy().to_string();
+                }
+            });
+
+            ui.horizontal(|ui| {
+                ui.label("Filter:");
+                let mut f = self.filter.clone();
+                if text_input(ui, &mut f, "Ej: materials (opcional)").changed() {
+                    self.filter = f;
+                }
+            });
+        });
+
+        ui.separator();
+
+        card(ui, |ui| {
+            ui.label("Acción");
+            ui.separator();
+
+            ui.horizontal(|ui| {
+                let can_run = !self.package_path.is_empty()
+                    && !self.output_path.is_empty()
+                    && !self.job_running;
+                if can_run && primary_button(ui, "Unpack").clicked() {
+                    self.job_running = true;
+                    self.job_done = false;
+                    self.job_error = None;
+                    let pkg = self.package_path.clone();
+                    let out = self.output_path.clone();
+                    let filter = if self.filter.is_empty() {
+                        None
+                    } else {
+                        Some(self.filter.clone())
+                    };
+                    state.spawn_job("unpack", move |sink, _cancel| {
+                        crate::app_state::unpack_package_impl(
+                            std::path::Path::new(&pkg),
+                            std::path::Path::new(&out),
+                            filter.as_deref(),
+                            sink,
+                        )
+                        .map(|_| ())
+                    });
+                }
+                if self.job_done && primary_button(ui, "Run Again").clicked() {
+                    self.job_done = false;
+                    self.job_error = None;
+                    self.job_running = true;
+                    let pkg = self.package_path.clone();
+                    let out = self.output_path.clone();
+                    let filter = if self.filter.is_empty() {
+                        None
+                    } else {
+                        Some(self.filter.clone())
+                    };
+                    state.spawn_job("unpack", move |sink, _cancel| {
+                        crate::app_state::unpack_package_impl(
+                            std::path::Path::new(&pkg),
+                            std::path::Path::new(&out),
+                            filter.as_deref(),
+                            sink,
+                        )
+                        .map(|_| ())
+                    });
+                }
+                if let Some(e) = &self.job_error {
+                    ui.label(
+                        egui::RichText::new(e).color(egui::Color32::from_rgb(0xF8, 0x71, 0x71)),
+                    );
+                }
+            });
+        });
+
+        if self.job_running {
+            let has_running = state.jobs.iter().any(|j| !j.is_terminal());
+            if !has_running {
+                self.job_running = false;
+                if let Some(last) = state.log_messages().last() {
+                    if last.contains("Error") || last.contains("error") {
+                        self.job_error = Some(last.clone());
+                    } else if last.contains("Finalizado") {
+                        self.job_done = true;
                     }
-                };
+                }
             }
         }
-    }
-}
 
-impl Default for UnpackScreen {
-    fn default() -> Self {
-        Self::new()
+        if !state.log_messages().is_empty() {
+            ui.separator();
+            ui.label("Output Log:");
+            for msg in state.log_messages().iter().rev().take(20) {
+                ui.label(egui::RichText::new(msg).monospace().size(12.0));
+            }
+        }
     }
 }
