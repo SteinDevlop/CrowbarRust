@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::options — pantalla de opciones y tema (F-21).
 //!
 //! View-model sin `egui`: permite elegir el tema de la interfaz y guardar la
@@ -49,8 +51,53 @@ impl OptionsScreen {
         self.store.save(&settings).map_err(|e| format!("{e:?}"))
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Dibujo con egui en P5-T05.
+    /// Dibuja la pantalla con `egui`.
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Opciones");
+        ui.separator();
+
+        ui.label("Tema de la interfaz:");
+        ui.horizontal(|ui| {
+            if ui
+                .radio_value(&mut self.theme, ThemeSettings::System, "Sistema")
+                .clicked()
+            {
+                ui.ctx().set_visuals(egui::Visuals::default());
+            }
+            if ui
+                .radio_value(&mut self.theme, ThemeSettings::Light, "Claro")
+                .clicked()
+            {
+                ui.ctx().set_visuals(egui::Visuals::light());
+            }
+            if ui
+                .radio_value(&mut self.theme, ThemeSettings::Dark, "Oscuro")
+                .clicked()
+            {
+                ui.ctx().set_visuals(egui::Visuals::dark());
+            }
+        });
+
+        ui.separator();
+
+        if ui.button("Guardar configuración").clicked() {
+            if let Err(e) = self.save_settings() {
+                ui.colored_label(egui::Color32::RED, format!("Error al guardar: {e:?}"));
+            } else {
+                ui.label("Configuración guardada.");
+            }
+        }
+
+        if ui.button("Cargar configuración").clicked() {
+            if let Err(e) = self.load_settings() {
+                ui.colored_label(egui::Color32::RED, format!("Error al cargar: {e:?}"));
+            } else {
+                ui.label("Configuración cargada.");
+            }
+        }
+
+        ui.separator();
+        ui.label(format!("Tema actual: {:?}", self.theme()));
     }
 }
 

@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::unpack — pantalla de desempaquetado (F-12).
 //!
 //! View-model sin `egui`: acepta un paquete (VPK/GMA) como entrada y una
@@ -72,9 +74,65 @@ impl UnpackScreen {
         self.events.push(event);
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Las pantallas se dibujan en P5-T02; el view-model es testeable
-        // sin llamar a este método.
+    /// Dibuja la pantalla con `egui`.
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Desempaquetar");
+        ui.separator();
+
+        ui.horizontal(|ui| {
+            ui.label("Paquete:");
+            let input_text = self.input.as_deref().unwrap_or("");
+            let mut input_edit = input_text.to_string();
+            if ui.text_edit_singleline(&mut input_edit).changed() {
+                self.set_input(&input_edit);
+            }
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Salida:");
+            let output_text = self.output.as_deref().unwrap_or("");
+            let mut output_edit = output_text.to_string();
+            if ui.text_edit_singleline(&mut output_edit).changed() {
+                self.set_output(&output_edit);
+            }
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Filtro:");
+            let filter_text = self.filter.as_deref().unwrap_or("");
+            let mut filter_edit = filter_text.to_string();
+            if ui.text_edit_singleline(&mut filter_edit).changed() {
+                self.set_filter(&filter_edit);
+            }
+        });
+
+        ui.separator();
+        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
+        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
+
+        if ui.button("Desempaquetar").clicked() && self.run_enabled() {
+            // La lógica de ejecución se conecta en P5-T05 con el Job de cr-gui::job
+            ui.label("Desempaquetado solicitado (pendiente de conexión con Job)");
+        }
+
+        if !self.events.is_empty() {
+            ui.separator();
+            ui.label("Eventos:");
+            for event in &self.events {
+                match event {
+                    ProgressEvent::Started(p) => ui.label(format!("Iniciado: {}", p.as_str())),
+                    ProgressEvent::Line(line) => ui.label(line),
+                    ProgressEvent::Finished(p) => ui.label(format!("Finalizado: {}", p.as_str())),
+                    ProgressEvent::Failed(p, msg) => ui.colored_label(
+                        egui::Color32::RED,
+                        format!("Error en {}: {msg}", p.as_str()),
+                    ),
+                    ProgressEvent::Warning(w) => {
+                        ui.colored_label(egui::Color32::YELLOW, format!("Advertencia: {w:?}"))
+                    }
+                };
+            }
+        }
     }
 }
 

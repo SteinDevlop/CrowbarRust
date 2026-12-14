@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::pack — pantalla de empaquetado (F-11).
 //!
 //! View-model sin `egui`: acepta una carpeta de entrada y un archivo de
@@ -79,9 +81,62 @@ impl PackScreen {
         self.events.push(event);
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Las pantallas se dibujan en P5-T02; el view-model es testeable
-        // sin llamar a este método.
+    /// Dibuja la pantalla con `egui`.
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Empaquetar");
+        ui.separator();
+
+        ui.horizontal(|ui| {
+            ui.label("Carpeta:");
+            let input_text = self.input.as_deref().unwrap_or("");
+            let mut input_edit = input_text.to_string();
+            if ui.text_edit_singleline(&mut input_edit).changed() {
+                self.set_input(&input_edit);
+            }
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Salida:");
+            let output_text = self.output.as_deref().unwrap_or("");
+            let mut output_edit = output_text.to_string();
+            if ui.text_edit_singleline(&mut output_edit).changed() {
+                self.set_output(&output_edit);
+            }
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Formato:");
+            ui.radio_value(&mut self.format, PackFormat::Vpk, "VPK");
+            ui.radio_value(&mut self.format, PackFormat::Gma, "GMA");
+        });
+
+        ui.separator();
+        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
+        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
+
+        if ui.button("Empaquetar").clicked() && self.run_enabled() {
+            // La lógica de ejecución se conecta en P5-T05 con el Job de cr-gui::job
+            ui.label("Empaquetado solicitado (pendiente de conexión con Job)");
+        }
+
+        if !self.events.is_empty() {
+            ui.separator();
+            ui.label("Eventos:");
+            for event in &self.events {
+                match event {
+                    ProgressEvent::Started(p) => ui.label(format!("Iniciado: {}", p.as_str())),
+                    ProgressEvent::Line(line) => ui.label(line),
+                    ProgressEvent::Finished(p) => ui.label(format!("Finalizado: {}", p.as_str())),
+                    ProgressEvent::Failed(p, msg) => ui.colored_label(
+                        egui::Color32::RED,
+                        format!("Error en {}: {msg}", p.as_str()),
+                    ),
+                    ProgressEvent::Warning(w) => {
+                        ui.colored_label(egui::Color32::YELLOW, format!("Advertencia: {w:?}"))
+                    }
+                };
+            }
+        }
     }
 }
 

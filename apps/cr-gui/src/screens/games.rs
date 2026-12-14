@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::games — pantalla de juegos detectados (F-09).
 //!
 //! View-model sin `egui`: lista los juegos detectados por `cr_game::setup`
@@ -59,8 +61,34 @@ impl GamesScreen {
         self.selected.is_some() && !matches!(self.job_state, JobState::Running)
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Dibujo con egui en P5-T05.
+    /// Dibuja la pantalla con `egui`.
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Juegos detectados");
+        ui.separator();
+
+        if self.games.is_empty() {
+            ui.label("No se detectaron juegos.");
+        } else {
+            for (i, game) in self.games.iter().enumerate() {
+                let selected = self.selected == Some(i);
+                if ui.selectable_label(selected, &game.name).clicked() {
+                    self.selected = Some(i);
+                }
+                ui.label(format!("  motor: {:?}", game.engine));
+                ui.label(format!("  studiomdl: {}", game.studiomdl.display()));
+                if let Some(viewer) = &game.model_viewer {
+                    ui.label(format!("  visor: {}", viewer.display()));
+                }
+                ui.separator();
+            }
+            if let Some(sel) = self.selected_name() {
+                ui.label(format!("Seleccionado: {sel}"));
+            }
+        }
+
+        ui.separator();
+        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
+        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
     }
 }
 

@@ -1,10 +1,10 @@
+#![allow(unused_imports)]
+
 //! cr-gui::screens — pantallas de la GUI como view-models testeables.
 //!
 //! Cada pantalla expone estado (rutas, estado del trabajo, eventos) y un
 //! método `show` para dibujar con `egui`. La lógica de negocio se delega
 //! en los casos de uso de `cr-app`.
-
-#![allow(unused_imports)]
 
 pub mod autorig;
 pub mod check;

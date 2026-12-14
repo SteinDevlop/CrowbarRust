@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::inspect — pantalla de inspector MDL (F-18).
 //!
 //! View-model sin `egui`: muestra el resumen de un modelo (nombre, versión,
@@ -45,8 +47,33 @@ impl InspectScreen {
         }
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Dibujo con egui en P5-T05.
+    /// Dibuja la pantalla con `egui`.
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Inspector MDL");
+        ui.separator();
+
+        match &self.summary {
+            Some(s) => {
+                ui.label(format!("MDL: {}", s.name));
+                ui.label(format!("Versión: {}", s.version));
+                ui.label(format!("Checksum: {}", s.checksum));
+                ui.label(format!("Huesos: {}", s.bones));
+                ui.label(format!("Materiales: {}", s.materials));
+                ui.label(format!("Body parts: {}", s.body_parts));
+                ui.label(format!("Secuencias: {}", s.sequences));
+                ui.label(format!(
+                    "Triángulos por LOD: {}",
+                    s.triangles_per_lod
+                        .iter()
+                        .map(|t| t.to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ));
+            }
+            None => {
+                ui.label("No hay modelo cargado.");
+            }
+        }
     }
 }
 

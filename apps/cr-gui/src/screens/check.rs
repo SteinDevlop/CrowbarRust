@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::check — pantalla de revisión de materiales (F-15).
 //!
 //! View-model sin `egui`: muestra los hallazgos de `CheckModel` (checksums,
@@ -53,8 +55,46 @@ impl CheckScreen {
             .join("\n")
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Dibujo con egui en P5-T05.
+    /// Dibuja la pantalla con `egui`.
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Revisión de modelo");
+        ui.separator();
+
+        if self.findings.is_empty() {
+            ui.label("Sin hallazgos.");
+        } else {
+            for f in &self.findings {
+                match f {
+                    Finding::ChecksumMismatch(companion) => {
+                        ui.colored_label(
+                            egui::Color32::YELLOW,
+                            format!("checksum mismatch: {companion:?}"),
+                        );
+                    }
+                    Finding::MissingCompanion(companion) => {
+                        ui.colored_label(
+                            egui::Color32::YELLOW,
+                            format!("missing companion: {companion:?}"),
+                        );
+                    }
+                    Finding::MissingMaterial(material) => {
+                        ui.colored_label(
+                            egui::Color32::YELLOW,
+                            format!("missing material: {material}"),
+                        );
+                    }
+                    Finding::MissingTexture { material, texture } => {
+                        ui.colored_label(
+                            egui::Color32::RED,
+                            format!("missing texture: {texture} (material {material})"),
+                        );
+                    }
+                }
+            }
+        }
+
+        ui.separator();
+        ui.label(format!("Hallazgos: {}", self.findings.len()));
     }
 }
 

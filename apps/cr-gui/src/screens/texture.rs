@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::texture — pantalla de vista previa VTF (F-17).
 //!
 //! View-model sin `egui`: calcula el tamaño escalado de una textura
@@ -52,8 +54,63 @@ impl TextureScreen {
         )
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Dibujo con egui en P5-T05.
+    /// Dibuja la pantalla con `egui`.
+    #[allow(clippy::collapsible_if)]
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Vista previa VTF");
+        ui.separator();
+
+        ui.horizontal(|ui| {
+            ui.label("Ancho imagen:");
+            let mut w_edit = self.image_width.to_string();
+            if ui.text_edit_singleline(&mut w_edit).changed() {
+                if let Ok(w) = w_edit.parse::<u32>() {
+                    self.set_image_size(w, self.image_height);
+                }
+            }
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Alto imagen:");
+            let mut h_edit = self.image_height.to_string();
+            if ui.text_edit_singleline(&mut h_edit).changed() {
+                if let Ok(h) = h_edit.parse::<u32>() {
+                    self.set_image_size(self.image_width, h);
+                }
+            }
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Ancho viewport:");
+            let mut vw_edit = self.viewport_width.to_string();
+            if ui.text_edit_singleline(&mut vw_edit).changed() {
+                if let Ok(vw) = vw_edit.parse::<u32>() {
+                    self.set_viewport_size(vw, self.viewport_height);
+                }
+            }
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Alto viewport:");
+            let mut vh_edit = self.viewport_height.to_string();
+            if ui.text_edit_singleline(&mut vh_edit).changed() {
+                if let Ok(vh) = vh_edit.parse::<u32>() {
+                    self.set_viewport_size(self.viewport_width, vh);
+                }
+            }
+        });
+
+        let (sw, sh) = self.scaled_size();
+        ui.separator();
+        ui.label(format!(
+            "Tamaño original: {} x {}",
+            self.image_width, self.image_height
+        ));
+        ui.label(format!("Tamaño escalado: {} x {}", sw, sh));
+        ui.label(format!(
+            "Viewport: {} x {}",
+            self.viewport_width, self.viewport_height
+        ));
     }
 }
 

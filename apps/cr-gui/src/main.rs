@@ -1,9 +1,9 @@
+#![allow(dead_code)]
+
 //! cr-gui — binario de escritorio de CrowbarRust.
 //!
 //! Punto de entrada. La lógica de negocio vive en `cr-app`; `cr-gui` solo
 //! conecta casos de uso con la interfaz de `egui`/`eframe`.
-
-#![allow(dead_code)]
 
 mod app;
 mod job;

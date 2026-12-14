@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::compile — pantalla de compilación (F-08).
 //!
 //! View-model sin `egui`: requiere un juego con `studiomdl` y un archivo QC.
@@ -50,8 +52,38 @@ impl CompileScreen {
         self.job_state = state;
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Dibujo con egui en P5-T05.
+    /// Dibuja la pantalla con `egui`.
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Compilar modelo");
+        ui.separator();
+
+        match &self.game {
+            Some(game) => {
+                ui.label(format!("Juego: {}", game.name));
+                ui.label(format!("studiomdl: {}", game.studiomdl.display()));
+            }
+            None => {
+                ui.label("Juego: (ninguno seleccionado)");
+            }
+        }
+
+        ui.horizontal(|ui| {
+            ui.label("Archivo QC:");
+            let qc_text = self.qc.as_deref().unwrap_or("");
+            let mut qc_edit = qc_text.to_string();
+            if ui.text_edit_singleline(&mut qc_edit).changed() {
+                self.set_qc(&qc_edit);
+            }
+        });
+
+        ui.separator();
+        ui.label(format!("Ejecutar habilitado: {}", self.run_enabled()));
+        ui.label(format!("Estado del trabajo: {:?}", self.job_state));
+
+        if ui.button("Compilar").clicked() && self.run_enabled() {
+            // La lógica de ejecución se conecta en P5-T05 con el Job de cr-gui::job
+            ui.label("Compilación solicitada (pendiente de conexión con Job)");
+        }
     }
 }
 

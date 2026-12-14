@@ -1,9 +1,9 @@
+#![allow(dead_code)]
+
 //! cr-gui::screens::autorig — pantalla del autorigger (R-09, Q-02).
 //!
 //! Placeholder sin lógica ejecutable. Muestra las tres categorías y el texto
 //! «No disponible»; sin botones activos.
-
-#![allow(dead_code)]
 
 /// Pantalla del autorigger (no disponible).
 #[derive(Default)]
@@ -29,7 +29,18 @@ impl AutorigScreen {
         "No disponible"
     }
 
-    pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
-        // Dibujo con egui en P5-T05.
+    /// Dibuja la pantalla con `egui`.
+    pub fn show(&mut self, ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
+        ui.heading("Autorigger");
+        ui.separator();
+
+        ui.label("Categorías disponibles:");
+        ui.label("• Personajes");
+        ui.label("• Armas");
+        ui.label("• Objetos misceláneos");
+
+        ui.separator();
+        ui.label(format!("Estado: {}", self.status()));
+        ui.label("Sin botones activos (pendiente de implementación en fase futura).");
     }
 }
