@@ -20,7 +20,9 @@ pub use check::{
     CheckModel, Finding, MaterialRefs, ModelChecksums, ModelMaterials, VmtInfo, VmtParser,
 };
 pub use game_files::{FileLocation, GameFiles};
-pub use package::{FolderFiles, PackageEntry, PackageError, PackageReader, PackageSource};
+pub use package::{
+    FolderFiles, PackageEntry, PackageError, PackageOpener, PackageReader, PackageSource,
+};
 pub use ports::{
     CancelToken, Companion, DecodeError, Decoded, ExportError, ExportOptions, ExportedFile,
     FileStore, ModelDecoder, ModelExporter, ModelFiles, ModelSource, ProgressEvent, ProgressSink,

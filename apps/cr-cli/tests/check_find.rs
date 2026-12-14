@@ -69,7 +69,7 @@ fn find_locates_existing_file() {
 
     let paths = cr_cli::find::run(dir.to_str().unwrap(), "materials/wood.vtf").unwrap();
     assert_eq!(paths.len(), 1);
-    assert_eq!(paths[0].file_name().unwrap(), "wood.vtf");
+    assert!(paths[0].replace('\\', "/").ends_with("materials/wood.vtf"));
 
     let none = cr_cli::find::run(dir.to_str().unwrap(), "materials/nope.vtf").unwrap();
     assert!(none.is_empty());

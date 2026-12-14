@@ -399,7 +399,7 @@ fn cmd_find(args: &[String]) -> ExitCode {
     match cr_cli::find::run(&args[0], &args[1]) {
         Ok(paths) => {
             for path in paths {
-                println!("{}", path.display());
+                println!("{path}");
             }
             ExitCode::SUCCESS
         }

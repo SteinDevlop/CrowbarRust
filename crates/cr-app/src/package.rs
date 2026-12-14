@@ -91,6 +91,14 @@ impl<'a> ModelSource for PackageSource<'a> {
     }
 }
 
+/// Puerto: abre un paquete desde disco en el formato que corresponda.
+///
+/// Lo implementan los adaptadores de paquete (`cr-package`); permite que
+/// `cr-game` resuelva rutas de búsqueda sin depender de otro adaptador (R-02).
+pub trait PackageOpener: Send + Sync {
+    fn open(&self, path: &std::path::Path) -> Result<Box<dyn PackageReader>, PackageError>;
+}
+
 /// Puerto: lista todos los archivos de una carpeta para empaquetarlos.
 ///
 /// Devuelve pares `(ruta relativa, contenido)` con separador `/`. Lo implementa

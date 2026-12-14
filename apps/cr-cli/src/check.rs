@@ -5,16 +5,17 @@
 
 use cr_app::check::{CheckModel, Finding};
 use cr_app::ports::RelPath;
-use cr_game::game_files::FolderGameFiles;
+use cr_game::search_paths::SearchPaths;
 use cr_mdl::checksums::MdlChecksums;
 use cr_mdl::materials::MdlMaterials;
+use cr_package::opener::VpkOpener;
 use cr_platform::folder::FolderSource;
 use cr_texture::vmt::StandardVmt;
 
 /// Ejecuta la revisión de `model_rel` (relativo a `game_dir`).
 pub fn run(game_dir: &str, model_rel: &str) -> Result<Vec<Finding>, Box<dyn std::error::Error>> {
     let source = FolderSource::new(game_dir);
-    let game = FolderGameFiles::new(game_dir);
+    let game = SearchPaths::from_gameinfo(std::path::Path::new(game_dir), &VpkOpener)?;
     let checksums = MdlChecksums;
     let materials = MdlMaterials;
     let vmt = StandardVmt;
