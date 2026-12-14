@@ -1,0 +1,92 @@
+//! cr-app::package — puertos de lectura de paquetes.
+
+use crate::ports::{ModelSource, RelPath, StoreError};
+use cr_domain::ids::Checksum;
+use cr_domain::path::PathError;
+
+/// Entrada de un paquete.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackageEntry {
+    pub path: RelPath,
+    pub size: u64,
+    pub crc32: Checksum,
+}
+
+/// Errores de lectura de paquetes.
+#[derive(Debug)]
+pub enum PackageError {
+    UnknownFormat,
+    Corrupt { offset: u64, reason: &'static str },
+    NotFound(String),
+    UnsafePath(PathError),
+    Io(std::io::Error),
+}
+
+/// Puerto: lee entradas y contenido de un paquete (VPK, GMA, APK).
+pub trait PackageReader: Send + Sync {
+    fn entries(&self) -> Result<Vec<PackageEntry>, PackageError>;
+    fn read(&self, path: &RelPath) -> Result<Vec<u8>, PackageError>;
+}
+
+/// Adaptador: lee un paquete como fuente de modelos (implementa ModelSource).
+pub struct PackageSource<'a> {
+    pub package: &'a dyn PackageReader,
+}
+
+impl<'a> PackageSource<'a> {
+    pub fn new(package: &'a dyn PackageReader) -> Self {
+        Self { package }
+    }
+
+    /// Busca una entrada ignorando mayúsculas/minúsculas y separadores de ruta.
+    fn find_entry(&self, path: &RelPath) -> Option<RelPath> {
+        let target = path.as_str().to_lowercase();
+        let entries = self.package.entries().ok()?;
+        entries
+            .into_iter()
+            .find(|e| e.path.as_str().to_lowercase() == target)
+            .map(|e| e.path)
+    }
+}
+
+impl<'a> ModelSource for PackageSource<'a> {
+    fn read(&self, path: &RelPath) -> Result<Option<Vec<u8>>, StoreError> {
+        // Validar ruta insegura antes de acceder al paquete
+        let raw = path.as_str();
+        if raw.contains("..") || raw.starts_with('/') || raw.starts_with("C:") {
+            return Err(StoreError {
+                path: raw.to_string(),
+                message: "unsafe path".to_string(),
+            });
+        }
+
+        // Búsqueda case-insensitive para encontrar el nombre real del archivo
+        let real_path = match self.find_entry(path) {
+            Some(p) => p,
+            None => return Ok(None),
+        };
+        self.package
+            .read(&real_path)
+            .map(Some)
+            .map_err(|e| StoreError {
+                path: raw.to_string(),
+                message: format!("{e:?}"),
+            })
+    }
+
+    fn list_models(&self, _recursive: bool) -> Result<Vec<RelPath>, StoreError> {
+        self.package
+            .entries()
+            .map(|entries| {
+                entries
+                    .into_iter()
+                    .filter(|e| e.path.as_str().to_lowercase().ends_with(".mdl"))
+                    .map(|e| e.path)
+                    .collect()
+            })
+            .map_err(|e| StoreError {
+                path: String::new(),
+                message: format!("{e:?}"),
+            })
+    }
+}
