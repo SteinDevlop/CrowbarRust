@@ -1,7 +1,7 @@
 //! cr-export::smd::vrd — escritura de VRD (v44–49).
 
-use cr_domain::model::{BonePose, Sequence};
 use crate::error::ExportError;
+use cr_domain::model::{BonePose, Sequence};
 
 /// Escribe un archivo VRD (Vertex Animation Rules) para una secuencia.
 pub fn write_vrd(_sequence: &Sequence, _poses: &[Vec<BonePose>]) -> Result<Vec<u8>, ExportError> {

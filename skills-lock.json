@@ -1,5 +1,12 @@
 {
+  "version": 2,
   "skills": {
+    "grill-me": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "computedHash": "5e0c683385eafd83f106ac6c9d67dfbbfe5aa4b3fe65aad114eb1055a99c818f"
+    },
     "writing-plans": {
       "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "computedHash": "58676190e2cbcc46fcf09e3046b68bbc9d0ef2d8efad9401ee889005a39384d3",
@@ -8,6 +15,5 @@
       "source": "obra/superpowers",
       "sourceType": "github"
     }
-  },
-  "version": 2
+  }
 }

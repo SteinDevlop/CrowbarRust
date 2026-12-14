@@ -1,7 +1,7 @@
 //! cr-export::smd::vta — escritura de VTA (v44–49).
 
-use cr_domain::model::Flex;
 use crate::error::ExportError;
+use cr_domain::model::Flex;
 
 /// Escribe un archivo VTA (Vertex Animation) para un flex.
 pub fn write_vta(flex: &Flex) -> Result<Vec<u8>, ExportError> {
