@@ -4,11 +4,13 @@ use std::sync::Mutex;
 use cr_app::package::{PackageEntry, PackageReader};
 use cr_app::ports::{FileStore, ProgressSink, RelPath, StoreError};
 
+#[allow(dead_code)]
 pub struct MemoryPackage {
     files: HashMap<String, Vec<u8>>,
     fail_on_path: Option<String>,
 }
 
+#[allow(dead_code)]
 impl MemoryPackage {
     pub fn new(files: Vec<(String, Vec<u8>)>) -> Self {
         Self {
@@ -106,6 +108,13 @@ impl MemorySink {
 impl Default for MemorySink {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+impl MemorySink {
+    #[allow(dead_code)]
+    pub fn events(&self) -> Vec<cr_app::ports::ProgressEvent> {
+        self.events.lock().unwrap().clone()
     }
 }
 

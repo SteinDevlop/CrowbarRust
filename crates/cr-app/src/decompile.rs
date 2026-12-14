@@ -6,6 +6,7 @@ use crate::ports::{
     ModelSource, RelPath, StoreError,
 };
 use crate::registry::DecoderRegistry;
+use std::fmt;
 
 /// Error del caso de uso de descompilación.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,6 +16,19 @@ pub enum DecompileError {
     Export(ExportError),
     NotFound(RelPath),
 }
+
+impl fmt::Display for DecompileError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DecompileError::Store(e) => write!(f, "store error: {e:?}"),
+            DecompileError::Decode(e) => write!(f, "decode error: {e:?}"),
+            DecompileError::Export(e) => write!(f, "export error: {e:?}"),
+            DecompileError::NotFound(path) => write!(f, "model not found: {}", path.as_str()),
+        }
+    }
+}
+
+impl std::error::Error for DecompileError {}
 
 /// Informe de descompilación.
 #[derive(Debug, Clone, PartialEq, Eq)]

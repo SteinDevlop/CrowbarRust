@@ -1,8 +1,9 @@
 //! cr-app::batch — descompilar lotes de modelos.
 
-use crate::decompile::DecompileError;
+use crate::decompile::{DecompileError, DecompileModel as SingleDecompile};
 use crate::ports::{
-    CancelToken, ExportOptions, FileStore, ModelExporter, ModelSource, ProgressSink, RelPath,
+    CancelToken, ExportOptions, FileStore, ModelExporter, ModelSource, ProgressEvent, ProgressSink,
+    RelPath,
 };
 use crate::registry::DecoderRegistry;
 use crate::unpack::SkipFlag;
@@ -16,27 +17,15 @@ pub struct BatchReport {
     pub cancelled: bool,
 }
 
-/// Caso de uso: descompilar un modelo individual.
-pub struct DecompileModel<'a> {
-    pub registry: &'a DecoderRegistry,
-    pub exporter: &'a dyn ModelExporter,
-}
-
-impl<'a> DecompileModel<'a> {
-    pub fn new(registry: &'a DecoderRegistry, exporter: &'a dyn ModelExporter) -> Self {
-        Self { registry, exporter }
-    }
-}
-
 /// Caso de uso: descompilar lote de modelos.
 pub struct DecompileBatch<'a> {
-    pub single: DecompileModel<'a>,
+    pub single: SingleDecompile<'a>,
 }
 
 impl<'a> DecompileBatch<'a> {
     pub fn new(registry: &'a DecoderRegistry, exporter: &'a dyn ModelExporter) -> Self {
         Self {
-            single: DecompileModel::new(registry, exporter),
+            single: SingleDecompile { registry, exporter },
         }
     }
 
@@ -51,18 +40,46 @@ impl<'a> DecompileBatch<'a> {
         cancel: &CancelToken,
         skip: &mut SkipFlag,
     ) -> Result<BatchReport, DecompileError> {
-        let _ = source;
-        let _ = recursive;
-        let _ = output;
-        let _ = options;
-        let _ = progress;
-        let _ = cancel;
-        let _ = skip;
+        let models = source
+            .list_models(recursive)
+            .map_err(DecompileError::Store)?;
+
+        let mut succeeded = Vec::new();
+        let mut failed = Vec::new();
+        let mut skipped = Vec::new();
+        let mut cancelled = false;
+
+        for mdl in models {
+            if cancel.is_cancelled() {
+                cancelled = true;
+                break;
+            }
+
+            if skip.take() {
+                skipped.push(mdl.clone());
+                continue;
+            }
+
+            progress.report(ProgressEvent::Started(mdl.clone()));
+
+            match self.single.execute(source, &mdl, output, options) {
+                Ok(_) => {
+                    succeeded.push(mdl.clone());
+                    progress.report(ProgressEvent::Finished(mdl));
+                }
+                Err(e) => {
+                    let msg = e.to_string();
+                    failed.push((mdl.clone(), msg));
+                    progress.report(ProgressEvent::Failed(mdl, e.to_string()));
+                }
+            }
+        }
+
         Ok(BatchReport {
-            succeeded: Vec::new(),
-            failed: Vec::new(),
-            skipped: Vec::new(),
-            cancelled: false,
+            succeeded,
+            failed,
+            skipped,
+            cancelled,
         })
     }
 }

@@ -40,6 +40,9 @@ impl ModelSource for FolderSource {
     }
 
     fn list_models(&self, recursive: bool) -> Result<Vec<RelPath>, StoreError> {
+        if !self.base_dir.exists() {
+            return Ok(Vec::new());
+        }
         let mut models = Vec::new();
         list_models_recursive(&self.base_dir, &self.base_dir, recursive, &mut models)?;
         Ok(models)
