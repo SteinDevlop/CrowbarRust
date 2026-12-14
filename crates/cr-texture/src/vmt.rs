@@ -3,6 +3,23 @@
 //! Extrae `$basetexture`, `$bumpmap` e `include`. No depende de otros
 //! adaptadores (R-02): el parser es propio y deliberadamente pequeño.
 
+use cr_app::check::{VmtInfo, VmtParser};
+
+/// Implementación de `VmtParser` (puerto de cr-app) sobre este parser.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct StandardVmt;
+
+impl VmtParser for StandardVmt {
+    fn parse(&self, source: &str) -> VmtInfo {
+        let vmt = parse(source);
+        VmtInfo {
+            basetexture: vmt.basetexture,
+            bumpmap: vmt.bumpmap,
+            include: vmt.include,
+        }
+    }
+}
+
 /// Material VMT reducido a lo que necesita la revisión de modelos.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Vmt {

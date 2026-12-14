@@ -6,6 +6,7 @@ pub mod batch;
 pub mod check;
 pub mod decompile;
 pub mod domain;
+pub mod game_files;
 pub mod package;
 pub mod ports;
 pub mod progress;
@@ -15,7 +16,10 @@ pub mod tools;
 pub mod unpack;
 
 pub use batch::DecompileBatch;
-pub use check::{CheckModel, Finding, ModelChecksums};
+pub use check::{
+    CheckModel, Finding, MaterialRefs, ModelChecksums, ModelMaterials, VmtInfo, VmtParser,
+};
+pub use game_files::{FileLocation, GameFiles};
 pub use package::{FolderFiles, PackageEntry, PackageError, PackageReader, PackageSource};
 pub use ports::{
     CancelToken, Companion, DecodeError, Decoded, ExportError, ExportOptions, ExportedFile,

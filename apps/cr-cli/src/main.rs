@@ -15,9 +15,12 @@
 //!   cr-cli inspect <model.mdl>
 //!   cr-cli pack <folder> --format vpk|gma -o <file>
 //!   cr-cli texture <vtf> -o <png>
+//!   cr-cli check <game_dir> <model.mdl>
+//!   cr-cli find <game_dir> <relative_path>
 
 use std::process::ExitCode;
 
+use cr_app::check::Finding;
 use cr_app::tools::ToolRunner;
 
 fn main() -> ExitCode {
@@ -26,7 +29,7 @@ fn main() -> ExitCode {
     if args.len() < 2 {
         eprintln!("usage: cr-cli <command> [args]");
         eprintln!(
-            "commands: decompile, unpack, list, versions, console, compile, view, launch, inspect, pack, texture"
+            "commands: decompile, unpack, list, versions, console, compile, view, launch, inspect, pack, texture, check, find"
         );
         return ExitCode::from(2);
     }
@@ -43,6 +46,8 @@ fn main() -> ExitCode {
         "inspect" => cmd_inspect(&args[2..]),
         "pack" => cmd_pack(&args[2..]),
         "texture" => cmd_texture(&args[2..]),
+        "check" => cmd_check(&args[2..]),
+        "find" => cmd_find(&args[2..]),
         _ => {
             eprintln!("unknown command: {}", args[1]);
             ExitCode::from(2)
@@ -345,6 +350,61 @@ fn cmd_texture(args: &[String]) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("texture failed: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn cmd_check(args: &[String]) -> ExitCode {
+    if args.len() < 2 {
+        eprintln!("usage: cr-cli check <game_dir> <model.mdl>");
+        return ExitCode::from(2);
+    }
+    match cr_cli::check::run(&args[0], &args[1]) {
+        Ok(findings) => {
+            for finding in &findings {
+                match finding {
+                    Finding::ChecksumMismatch(companion) => {
+                        println!("checksum mismatch: {companion:?}");
+                    }
+                    Finding::MissingCompanion(companion) => {
+                        println!("missing companion: {companion:?}");
+                    }
+                    Finding::MissingMaterial(material) => {
+                        println!("missing material: {material}");
+                    }
+                    Finding::MissingTexture { material, texture } => {
+                        println!("missing texture: {texture} (material {material})");
+                    }
+                }
+            }
+            if findings.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        Err(e) => {
+            eprintln!("check failed: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn cmd_find(args: &[String]) -> ExitCode {
+    if args.len() < 2 {
+        eprintln!("usage: cr-cli find <game_dir> <relative_path>");
+        return ExitCode::from(2);
+    }
+    match cr_cli::find::run(&args[0], &args[1]) {
+        Ok(paths) => {
+            for path in paths {
+                println!("{}", path.display());
+            }
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("find failed: {e}");
             ExitCode::from(1)
         }
     }

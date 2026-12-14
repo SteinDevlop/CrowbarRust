@@ -1,5 +1,6 @@
 //! cr-game — detección de juegos y bibliotecas de Steam.
 
+pub mod game_files;
 pub mod keyvalues;
 pub mod search;
 pub mod setup;

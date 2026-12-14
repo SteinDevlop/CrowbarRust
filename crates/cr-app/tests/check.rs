@@ -37,9 +37,7 @@ fn no_findings_when_checksums_match() {
     let checksums = FakeChecksums {
         values: vec![(Companion::Mdl, 100), (Companion::Vvd, 100)],
     };
-    let check = CheckModel {
-        checksums: &checksums,
-    };
+    let check = CheckModel::checksums_only(&checksums);
 
     let findings = check
         .execute(&source, &RelPath::new("model.mdl").unwrap())
@@ -59,9 +57,7 @@ fn reports_all_checksum_mismatches() {
             (Companion::Vtx, 300),
         ],
     };
-    let check = CheckModel {
-        checksums: &checksums,
-    };
+    let check = CheckModel::checksums_only(&checksums);
 
     let findings = check
         .execute(&source, &RelPath::new("model.mdl").unwrap())
@@ -81,9 +77,7 @@ fn missing_model_is_not_found() {
         mdl: b"IDST\x01\x00\x00\x00".to_vec(),
     };
     let checksums = FakeChecksums { values: vec![] };
-    let check = CheckModel {
-        checksums: &checksums,
-    };
+    let check = CheckModel::checksums_only(&checksums);
 
     let result = check.execute(&source, &RelPath::new("absent.mdl").unwrap());
     assert!(result.is_err());

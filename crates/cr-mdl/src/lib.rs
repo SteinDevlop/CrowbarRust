@@ -4,4 +4,5 @@
 
 pub mod checksums;
 pub mod common;
+pub mod materials;
 pub mod v44_49;

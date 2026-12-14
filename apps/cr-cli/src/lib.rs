@@ -8,8 +8,10 @@ use serde::Deserialize;
 use std::collections::HashSet;
 use std::process::Command;
 
+pub mod check;
 pub mod console;
 pub mod decompile;
+pub mod find;
 pub mod inspect;
 pub mod list;
 pub mod pack;

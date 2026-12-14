@@ -8,5 +8,5 @@ pub mod vmt;
 pub mod vtf;
 
 pub use png::{PngError, encode as encode_png};
-pub use vmt::{Vmt, parse as parse_vmt};
+pub use vmt::{StandardVmt, Vmt, parse as parse_vmt};
 pub use vtf::VtfDecoder;
