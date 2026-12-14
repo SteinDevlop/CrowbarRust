@@ -1,0 +1,20 @@
+[package]
+name = "cr-gui"
+version = "0.1.0"
+edition = "2024"
+license = "CC-BY-SA-3.0"
+
+[dependencies]
+eframe = { workspace = true }
+egui = { workspace = true }
+
+cr-app = { path = "../../crates/cr-app" }
+
+[dev-dependencies]
+
+[[bin]]
+name = "cr-gui"
+path = "src/main.rs"
+
+[lints]
+workspace = true

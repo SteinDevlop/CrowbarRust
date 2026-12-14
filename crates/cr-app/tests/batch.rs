@@ -120,7 +120,7 @@ fn batch_respects_cancel_token() {
     let exporter = &WritingExporter::new();
     let store = &crate::support::MemoryStore::new();
     let sink = &crate::support::MemorySink::new();
-    let mut cancel = CancelToken::default();
+    let cancel = CancelToken::default();
     cancel.cancel();
     let mut skip = SkipFlag::default();
 

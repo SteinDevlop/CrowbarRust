@@ -5,6 +5,10 @@
 
 use crate::domain::Model;
 use cr_domain::path::{PathError, RelPath as DomainRelPath};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 
 pub use cr_domain::ids::MdlVersion;
 
@@ -153,18 +157,25 @@ pub trait ProgressSink: Send + Sync {
     fn report(&self, event: ProgressEvent);
 }
 
-/// Token de cancelación.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// Token de cancelación compartido entre hilos.
+#[derive(Debug, Clone, Default)]
 pub struct CancelToken {
-    cancelled: bool,
+    cancelled: Arc<AtomicBool>,
 }
 
 impl CancelToken {
-    pub fn cancel(&mut self) {
-        self.cancelled = true;
+    /// Crea un `CancelToken` con estado de cancelación compartido.
+    ///
+    /// Útil para compartir el mismo token entre hilos o componentes.
+    pub fn shared(cancelled: Arc<AtomicBool>) -> Self {
+        Self { cancelled }
+    }
+
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::SeqCst);
     }
 
     pub fn is_cancelled(&self) -> bool {
-        self.cancelled
+        self.cancelled.load(Ordering::SeqCst)
     }
 }

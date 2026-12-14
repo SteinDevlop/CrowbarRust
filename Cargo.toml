@@ -11,9 +11,12 @@ members = [
     "crates/cr-game",
     "crates/cr-texture",
     "apps/cr-cli",
+    "apps/cr-gui",
 ]
 
 [workspace.dependencies]
+eframe = "0.38"
+egui = "0.38"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
