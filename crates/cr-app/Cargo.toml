@@ -6,6 +6,7 @@ license = "CC-BY-SA-3.0"
 
 [dependencies]
 cr-domain = { path = "../cr-domain" }
+serde = { version = "1", features = ["derive"] }
 
 [lib]
 path = "src/lib.rs"

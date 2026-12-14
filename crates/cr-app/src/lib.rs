@@ -9,6 +9,7 @@ pub mod package;
 pub mod ports;
 pub mod progress;
 pub mod registry;
+pub mod tools;
 pub mod unpack;
 
 pub use batch::DecompileBatch;
@@ -19,4 +20,7 @@ pub use ports::{
     RelPath, StoreError,
 };
 pub use registry::DecoderRegistry;
+pub use tools::{
+    Engine, GameSetup, Settings, SettingsStore, ThemeChoice, ToolCommand, ToolError, ToolRunner,
+};
 pub use unpack::{SkipFlag, UnpackPackage, UnpackReport};

@@ -106,6 +106,7 @@ name = "cr-app"
 version = "0.1.0"
 dependencies = [
  "cr-domain",
+ "serde",
 ]
 
 [[package]]
