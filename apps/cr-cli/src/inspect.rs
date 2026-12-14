@@ -1,24 +1,58 @@
-//! cr-cli::inspect — inspección de cabeceras MDL.
+//! cr-cli::inspect — resumen de un modelo MDL (F-18).
 //!
-//! F-18: muestra la información de la cabecera de un modelo MDL (IDST)
-//! sin descompilarlo: versión, checksum, nombre, longitud, si es prop
-//! estático y conteo/offset de huesos.
+//! Muestra nombre, versión, checksum, huesos, materiales, body parts,
+//! secuencias y triángulos por LOD. Con `--json` emite el resumen como JSON.
 
 use std::path::Path;
 
-/// Lee el archivo en `path` e imprime su cabecera MDL en stdout.
-pub fn run(path: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let data = std::fs::read(Path::new(path))?;
-    let header = cr_mdl::common::header::Header::read(&data)
-        .map_err(|e| format!("cannot read MDL header: {e:?}"))?;
+use cr_app::inspect::{InspectModel, ModelSummary};
+use cr_app::ports::RelPath;
+use cr_platform::folder::FolderSource;
 
-    println!("MDL: {}", header.name);
-    println!("version: {}", header.version.0);
-    println!("checksum: {}", header.checksum);
-    println!("length: {}", header.length);
-    println!("static_prop: {}", header.static_prop);
-    println!("bones: {}", header.bone_count);
-    println!("bone_offset: {}", header.bone_offset);
+/// Inspecciona `path` e imprime el resumen (JSON si `json` es verdadero).
+pub fn run(path: &str, json: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let summary = summarize(path)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&summary)?);
+        return Ok(());
+    }
 
+    println!("MDL: {}", summary.name);
+    println!("version: {}", summary.version);
+    println!("checksum: {}", summary.checksum);
+    println!("bones: {}", summary.bones);
+    println!("materials: {}", summary.materials);
+    println!("body_parts: {}", summary.body_parts);
+    println!("sequences: {}", summary.sequences);
+    println!(
+        "triangles_per_lod: {}",
+        summary
+            .triangles_per_lod
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     Ok(())
+}
+
+fn summarize(path: &str) -> Result<ModelSummary, Box<dyn std::error::Error>> {
+    let model_path = Path::new(path);
+    let parent = model_path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let file_name = model_path
+        .file_name()
+        .ok_or("invalid model path")?
+        .to_string_lossy()
+        .into_owned();
+
+    let source = FolderSource::new(parent);
+    let rel = RelPath::new(&file_name).map_err(|e| format!("invalid model path: {e:?}"))?;
+    let inspector = cr_mdl::inspect::InspectMdl;
+    let use_case = InspectModel {
+        inspector: &inspector,
+    };
+    Ok(use_case.execute(&source, &rel)?)
 }

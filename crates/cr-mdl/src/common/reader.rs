@@ -1,30 +1,6 @@
 //! cr-mdl::common::reader — cursor de lectura binaria con bounds checks.
 
-use cr_domain::ids::MdlVersion;
-
-/// Compañeros de un MDL que pueden leerse junto con él.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Companion {
-    Mdl,
-    Vvd,
-    Vtx,
-    Phy,
-    Ani,
-}
-
-/// Errores de lectura binaria.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DecodeError {
-    NotMdl,
-    Unsupported(MdlVersion),
-    Missing(Companion),
-    Corrupt {
-        file: Companion,
-        offset: u64,
-        reason: &'static str,
-    },
-    ChecksumMismatch(Companion),
-}
+pub use cr_app::ports::{Companion, DecodeError};
 
 /// Cursor de lectura sobre un slice de bytes, con bounds checks en cada acceso.
 pub struct Cursor<'a> {

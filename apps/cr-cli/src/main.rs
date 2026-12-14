@@ -12,7 +12,7 @@
 //!   cr-cli compile <game_dir> <qc_file>
 //!   cr-cli view <game_dir> <model.mdl>
 //!   cr-cli launch <game_dir>
-//!   cr-cli inspect <model.mdl>
+//!   cr-cli inspect <model.mdl> [--json]
 //!   cr-cli pack <folder> --format vpk|gma -o <file>
 //!   cr-cli texture <vtf> -o <png>
 //!   cr-cli check <game_dir> <model.mdl>
@@ -292,11 +292,16 @@ fn cmd_launch(args: &[String]) -> ExitCode {
 }
 
 fn cmd_inspect(args: &[String]) -> ExitCode {
-    if args.is_empty() {
-        eprintln!("usage: cr-cli inspect <model.mdl>");
+    let Some(path) = args.first() else {
+        eprintln!("usage: cr-cli inspect <model.mdl> [--json]");
+        return ExitCode::from(2);
+    };
+    if path.starts_with("--") {
+        eprintln!("usage: cr-cli inspect <model.mdl> [--json]");
         return ExitCode::from(2);
     }
-    match cr_cli::inspect::run(&args[0]) {
+    let json = args.iter().any(|arg| arg == "--json");
+    match cr_cli::inspect::run(path, json) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("inspect failed: {e}");

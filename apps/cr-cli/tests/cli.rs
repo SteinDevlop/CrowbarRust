@@ -75,18 +75,11 @@ fn cli_launch_requires_existing_game_dir() {
 }
 
 fn write_synthetic_mdl(path: &std::path::Path) {
-    let mut data = Vec::new();
-    data.extend_from_slice(b"IDST"); // magic
-    data.extend_from_slice(&44i32.to_le_bytes()); // version
-    data.extend_from_slice(&12345i32.to_le_bytes()); // checksum
-    let mut name = [0u8; 64];
-    name[..10].copy_from_slice(b"test_model");
-    data.extend_from_slice(&name); // name (64 bytes)
-    data.extend_from_slice(&0i32.to_le_bytes()); // length @ 76
-    data.extend_from_slice(&[0u8; 76]); // padding 80-151
-    data.extend_from_slice(&0i32.to_le_bytes()); // flags @ 152
-    data.extend_from_slice(&0i32.to_le_bytes()); // bone_count @ 156
-    data.extend_from_slice(&0i32.to_le_bytes()); // bone_offset @ 160
+    let mut data = vec![0u8; 700];
+    data[0..4].copy_from_slice(b"IDST"); // magic
+    data[4..8].copy_from_slice(&44i32.to_le_bytes()); // version
+    data[8..12].copy_from_slice(&12345i32.to_le_bytes()); // checksum
+    data[12..22].copy_from_slice(b"test_model"); // name (64 bytes) @ 12
     std::fs::write(path, &data).unwrap();
 }
 
