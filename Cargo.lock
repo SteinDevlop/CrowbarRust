@@ -136,6 +136,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cr-package"
+version = "0.1.0"
+dependencies = [
+ "cr-app",
+ "cr-domain",
+ "proptest",
+]
+
+[[package]]
 name = "cr-platform"
 version = "0.1.0"
 

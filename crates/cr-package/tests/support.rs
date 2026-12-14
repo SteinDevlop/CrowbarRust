@@ -1,6 +1,6 @@
+#[allow(dead_code)]
 use std::collections::HashMap;
 
-use cr_app::package::*;
 use cr_app::ports::RelPath;
 use cr_domain::path::PathError;
 

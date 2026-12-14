@@ -5,10 +5,11 @@ edition = "2024"
 license = "CC-BY-SA-3.0"
 
 [dependencies]
+cr-app = { path = "../cr-app" }
 cr-domain = { path = "../cr-domain" }
 
 [dev-dependencies]
-cr-app = { path = "../cr-app" }
+proptest = "1"
 
 [lib]
 path = "src/lib.rs"

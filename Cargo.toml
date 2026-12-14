@@ -5,6 +5,7 @@ members = [
     "crates/cr-app",
     "crates/cr-mdl",
     "crates/cr-export",
+    "crates/cr-package",
     "crates/cr-platform",
     "apps/cr-cli",
 ]
