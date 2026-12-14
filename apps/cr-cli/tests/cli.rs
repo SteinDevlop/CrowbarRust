@@ -109,3 +109,23 @@ fn cli_inspect_rejects_missing_file() {
 
     assert!(!status.success());
 }
+
+#[test]
+fn cli_inspect_json_emits_summary() {
+    let mdl_path = std::env::temp_dir().join("cr_cli_inspect_json_test.mdl");
+    write_synthetic_mdl(&mdl_path);
+
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_cr-cli"))
+        .args(["inspect", mdl_path.to_str().unwrap(), "--json"])
+        .output()
+        .expect("cr-cli binary must run");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let json: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(json["name"], "test_model");
+    assert_eq!(json["version"], 44);
+    assert_eq!(json["checksum"], 12345);
+    assert_eq!(json["bones"], 0);
+    assert!(json["triangles_per_lod"].is_array());
+}

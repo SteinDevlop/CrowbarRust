@@ -98,3 +98,46 @@ fn joins_preload_and_body() {
 fn entries_first(reader: &dyn PackageReader) -> cr_app::package::PackageEntry {
     reader.entries().unwrap().into_iter().next().unwrap()
 }
+
+use cr_app::pack::PackageWriter;
+use cr_app::package::PackageError;
+
+#[test]
+fn vpk_writer_single_file_works() {
+    let writer = cr_package::vpk::VpkWriter::default();
+    let files = vec![(
+        cr_app::ports::RelPath::new("model.mdl").unwrap(),
+        b"test data".to_vec(),
+    )];
+    let mut out = Vec::new();
+    writer.pack(&files, &mut out).unwrap();
+    assert!(!out.is_empty());
+}
+
+#[test]
+fn vpk_writer_split_size_is_not_ignored() {
+    let writer = cr_package::vpk::VpkWriter {
+        split_size: Some(1024),
+    };
+    let files = vec![(
+        cr_app::ports::RelPath::new("model.mdl").unwrap(),
+        b"test data".to_vec(),
+    )];
+    let mut out = Vec::new();
+    let err = writer.pack(&files, &mut out).unwrap_err();
+    assert!(
+        matches!(err, PackageError::InvalidInput(_)),
+        "esperado InvalidInput, got {err:?}"
+    );
+    assert!(err.to_string().contains("split_size"));
+    assert!(
+        !err.to_string().contains("ignor"),
+        "no debe ignorar split_size silenciosamente"
+    );
+}
+
+#[test]
+fn vpk_writer_default_has_no_split() {
+    let writer = cr_package::vpk::VpkWriter::default();
+    assert!(writer.split_size.is_none());
+}

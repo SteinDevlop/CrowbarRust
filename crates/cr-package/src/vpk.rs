@@ -203,11 +203,22 @@ pub fn build_vpk(files: &[(RelPath, Vec<u8>)]) -> Result<Vec<u8>, PackageError> 
 }
 
 /// Escritor VPK que implementa el puerto `PackageWriter`.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct VpkWriter;
+///
+/// Escribe un único archivo VPK v1. Si `split_size` es `Some`, devuelve un
+/// error en lugar de ignorarlo silenciosamente (el formato dividido
+/// `_NNN.vpk` requiere múltiples salidas y no está implementado).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct VpkWriter {
+    pub split_size: Option<u64>,
+}
 
 impl PackageWriter for VpkWriter {
     fn pack(&self, files: &[(RelPath, Vec<u8>)], out: &mut dyn Write) -> Result<(), PackageError> {
+        if let Some(size) = self.split_size {
+            return Err(PackageError::InvalidInput(format!(
+                "split VPK (split_size = {size} bytes) no está implementado: VPK de archivo único solo"
+            )));
+        }
         let bytes = build_vpk(files)?;
         out.write_all(&bytes).map_err(PackageError::Io)
     }

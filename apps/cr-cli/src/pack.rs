@@ -21,7 +21,7 @@ pub fn run(folder: &str, format: &str, output: &str) -> Result<(), Box<dyn std::
     match format {
         "vpk" => {
             let pack = PackFolder {
-                writer: &VpkWriter,
+                writer: &VpkWriter::default(),
                 output: &sink,
             };
             pack.execute(&source, destination)?;
