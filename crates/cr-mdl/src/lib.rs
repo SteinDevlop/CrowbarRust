@@ -1,3 +1,5 @@
-//! cr-mdl — lectura de MDL/VVD/VTX/PHY/ANI por familia.
+//! cr-mdl — lectura de MDL/VVD/VTX/PHY/ANI por familias.
 //!
 //! Adaptador: implementa puertos de cr-app, no conoce otros adaptadores.
+
+pub mod common;
