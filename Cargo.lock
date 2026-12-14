@@ -123,6 +123,9 @@ version = "0.1.0"
 [[package]]
 name = "cr-export"
 version = "0.1.0"
+dependencies = [
+ "cr-domain",
+]
 
 [[package]]
 name = "cr-mdl"
