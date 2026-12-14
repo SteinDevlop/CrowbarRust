@@ -92,6 +92,10 @@ impl SkipFlag {
         self.skip = false;
         was
     }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.skip
+    }
 }
 
 impl Default for UnpackPackage {

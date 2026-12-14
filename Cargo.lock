@@ -152,6 +152,14 @@ name = "cr-platform"
 version = "0.1.0"
 
 [[package]]
+name = "cr-tools"
+version = "0.1.0"
+dependencies = [
+ "cr-app",
+ "cr-domain",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
