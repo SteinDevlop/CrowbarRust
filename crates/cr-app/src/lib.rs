@@ -2,13 +2,16 @@
 //!
 //! Depende solo de cr-domain.
 
+pub mod batch;
 pub mod decompile;
 pub mod domain;
 pub mod package;
 pub mod ports;
 pub mod progress;
 pub mod registry;
+pub mod unpack;
 
+pub use batch::DecompileBatch;
 pub use package::{PackageEntry, PackageError, PackageReader, PackageSource};
 pub use ports::{
     CancelToken, Companion, DecodeError, Decoded, ExportError, ExportOptions, ExportedFile,
@@ -16,3 +19,4 @@ pub use ports::{
     RelPath, StoreError,
 };
 pub use registry::DecoderRegistry;
+pub use unpack::{SkipFlag, UnpackPackage, UnpackReport};
