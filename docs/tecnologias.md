@@ -7,7 +7,7 @@ Versiones consultadas en crates.io el 2026-12-12. La versión exacta la fijará 
 | Elemento | Elección |
 |---|---|
 | Lenguaje | Rust, edición 2024 |
-| Toolchain / MSRV | 1.97 (`eframe` 0.38 exige al menos 1.95) |
+| Toolchain / MSRV | 1.85 (verificar MSRV de `eframe` 0.38 antes de fijar) |
 | Build | Cargo workspace |
 | Objetivos | `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu` |
 | Distribución | Binarios comprimidos; sin instalador obligatorio |

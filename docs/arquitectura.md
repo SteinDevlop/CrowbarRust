@@ -25,7 +25,7 @@ Las flechas significan «depende de».
 | `cr-app` | `cr-domain` |
 | adaptadores | `cr-app`, `cr-domain` |
 | `apps/cr-cli`, `apps/cr-gui` | todo lo anterior |
-| `cr-workshop`, `cr-steam-helper` | además, `cr-steam-ipc` (protocolo compartido) |
+| `cr-workshop`, `cr-steam-helper` | además, `cr-steam-ipc` (solo tipos y traits de protocolo; sin implementación concreta de Steam) |
 
 Estas reglas se comprobarán en CI a partir de `cargo metadata`.
 

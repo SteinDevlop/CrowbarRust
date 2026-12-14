@@ -63,7 +63,7 @@ Sin H-01, los tests usan archivos sintéticos: demuestran que el código hace lo
 
 ## Restricciones globales
 
-- Rust 1.97, edición 2024; Linux y Windows.
+- Rust estable, edición 2024; Linux y Windows.
 - Sin Docker, sin base de datos, sin webview, sin `tokio`.
 - `unsafe_code = "forbid"`; sin `unwrap`/`expect`/`panic!` sobre datos externos.
 - Licencia del proyecto: CC BY-SA 3.0, con atribución a ZeqMacaw.

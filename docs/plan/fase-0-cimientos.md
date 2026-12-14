@@ -6,7 +6,7 @@
 
 **Architecture:** workspace de Cargo según `docs/repositorio.md`; las reglas R-01 y R-02 se comprueban con un test sobre `cargo metadata`.
 
-**Tech Stack:** Rust 1.97, Cargo, GitHub Actions, `cargo-deny`, `serde_json`.
+**Tech Stack:** Rust estable, Cargo, GitHub Actions, `cargo-deny`, `serde_json`.
 
 **Spec:** `docs/requisitos.md` (NF-01–04), `docs/arquitectura.md`.
 
@@ -34,8 +34,8 @@ Los demás crates se crean en la fase que los usa (YAGNI).
 **Interfaces:**
 - Produces: `[workspace.dependencies]`, `[workspace.lints]`; miembros `crates/*`, `apps/*`.
 
-- [ ] Crear `Cargo.toml` con `resolver = "3"`, `[workspace.package] edition = "2024"`, `rust-version = "1.97"`, `license = "CC-BY-SA-3.0"`, y `[workspace.lints.rust] unsafe_code = "forbid"`; cada crate declara `lints.workspace = true`
-- [ ] `rust-toolchain.toml`: `channel = "1.97"`, `components = ["rustfmt", "clippy"]`
+- [ ] Crear `Cargo.toml` con `resolver = "3"`, `[workspace.package] edition = "2024"`, `rust-version = "1.85"`, `license = "CC-BY-SA-3.0"`, y `[workspace.lints.rust] unsafe_code = "forbid"`; cada crate declara `lints.workspace = true`
+- [ ] `rust-toolchain.toml`: `channel = "stable"`, `components = ["rustfmt", "clippy"]`
 - [ ] `.gitignore`: `/target`; `.gitattributes`: `tests/fixtures/** -text`, `*.rs text eol=lf`
 - [ ] Run: `cargo build --workspace` → compila sin avisos
 - [ ] Commit: `build: create cargo workspace (NF-02)`
