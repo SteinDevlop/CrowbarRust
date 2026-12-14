@@ -35,6 +35,8 @@ pub fn read_animations(
             activity: "idle".to_string(),
             animations: vec![animations.len() - 1],
             events: vec![],
+            fps: 30.0,
+            looping: false,
         });
     }
 

@@ -49,6 +49,8 @@ fn writes_vrd_for_sequence_with_axis_interp() {
             activity: "idle".to_string(),
             animations: vec![],
             events: vec![],
+            fps: 30.0,
+            looping: false,
         }],
         attachments: vec![],
         hitbox_sets: vec![],

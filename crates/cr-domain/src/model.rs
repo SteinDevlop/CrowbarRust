@@ -139,6 +139,8 @@ pub struct Sequence {
     pub activity: String,
     pub animations: Vec<usize>,
     pub events: Vec<Event>,
+    pub fps: f32,
+    pub looping: bool,
 }
 
 /// Evento de una secuencia.
