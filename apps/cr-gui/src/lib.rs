@@ -4,6 +4,9 @@
 //! de pantallas (`Screen`). La lógica de negocio vive en `cr-app`; `cr-gui`
 //! solo conecta casos de uso con la interfaz.
 
+#![allow(dead_code)]
+#![allow(clippy::new_without_default)]
+
 pub mod app;
 pub mod job;
 pub mod screens;

@@ -3,7 +3,10 @@
 //! Placeholder sin lógica ejecutable. Muestra las tres categorías y el texto
 //! «No disponible»; sin botones activos.
 
+#![allow(dead_code)]
+
 /// Pantalla del autorigger (no disponible).
+#[derive(Default)]
 pub struct AutorigScreen;
 
 impl AutorigScreen {
@@ -28,11 +31,5 @@ impl AutorigScreen {
 
     pub fn show(&mut self, _ui: &mut egui::Ui, _ctx: &mut crate::app::AppContext) {
         // Dibujo con egui en P5-T05.
-    }
-}
-
-impl Default for AutorigScreen {
-    fn default() -> Self {
-        Self::new()
     }
 }

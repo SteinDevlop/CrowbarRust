@@ -4,6 +4,8 @@
 //! método `show` para dibujar con `egui`. La lógica de negocio se delega
 //! en los casos de uso de `cr-app`.
 
+#![allow(unused_imports)]
+
 pub mod autorig;
 pub mod check;
 pub mod compile;
