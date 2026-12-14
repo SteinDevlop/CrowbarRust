@@ -1,21 +1,30 @@
 use std::fs;
+use std::path::PathBuf;
 
-fn temp_dir(name: &str) -> std::path::PathBuf {
+fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("cr-cli-cmd-{}-{}", std::process::id(), name));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
 }
 
+/// Carpeta de entrada separada del destino (el destino no puede caer dentro).
+fn input_dir(root: &std::path::Path, name: &str) -> PathBuf {
+    let input = root.join(name);
+    fs::create_dir_all(&input).unwrap();
+    input
+}
+
 #[test]
 fn packs_folder_into_vpk() {
-    let dir = temp_dir("pack_vpk");
-    fs::write(dir.join("a.txt"), b"a").unwrap();
-    fs::create_dir_all(dir.join("sub")).unwrap();
-    fs::write(dir.join("sub").join("b.txt"), b"b").unwrap();
-    let out = dir.join("out.vpk");
+    let root = temp_dir("pack_vpk");
+    let input = input_dir(&root, "input");
+    fs::write(input.join("a.txt"), b"a").unwrap();
+    fs::create_dir_all(input.join("sub")).unwrap();
+    fs::write(input.join("sub").join("b.txt"), b"b").unwrap();
+    let out = root.join("out.vpk");
 
-    cr_cli::pack::run(dir.to_str().unwrap(), "vpk", out.to_str().unwrap()).unwrap();
+    cr_cli::pack::run(input.to_str().unwrap(), "vpk", out.to_str().unwrap()).unwrap();
 
     let reader = cr_package::vpk::open(&out).unwrap();
     let mut paths: Vec<String> = reader
@@ -36,11 +45,12 @@ fn packs_folder_into_vpk() {
 
 #[test]
 fn packs_folder_into_gma() {
-    let dir = temp_dir("pack_gma");
-    fs::write(dir.join("a.txt"), b"a").unwrap();
-    let out = dir.join("out.gma");
+    let root = temp_dir("pack_gma");
+    let input = input_dir(&root, "input");
+    fs::write(input.join("a.txt"), b"a").unwrap();
+    let out = root.join("out.gma");
 
-    cr_cli::pack::run(dir.to_str().unwrap(), "gma", out.to_str().unwrap()).unwrap();
+    cr_cli::pack::run(input.to_str().unwrap(), "gma", out.to_str().unwrap()).unwrap();
 
     let reader = cr_package::gma::open(&out).unwrap();
     let paths: Vec<String> = reader
@@ -54,21 +64,36 @@ fn packs_folder_into_gma() {
 
 #[test]
 fn pack_empty_folder_is_error() {
-    let dir = temp_dir("pack_empty");
-    let out = dir.join("out.vpk");
+    let root = temp_dir("pack_empty");
+    let input = input_dir(&root, "input");
+    let out = root.join("out.vpk");
 
-    let err = cr_cli::pack::run(dir.to_str().unwrap(), "vpk", out.to_str().unwrap()).unwrap_err();
+    let err = cr_cli::pack::run(input.to_str().unwrap(), "vpk", out.to_str().unwrap()).unwrap_err();
     assert!(err.to_string().contains("no files"));
+    assert!(!out.exists());
 }
 
 #[test]
 fn pack_unknown_format_is_error() {
-    let dir = temp_dir("pack_bad_format");
-    fs::write(dir.join("a.txt"), b"a").unwrap();
-    let out = dir.join("out.bin");
+    let root = temp_dir("pack_bad_format");
+    let input = input_dir(&root, "input");
+    fs::write(input.join("a.txt"), b"a").unwrap();
+    let out = root.join("out.bin");
 
-    let err = cr_cli::pack::run(dir.to_str().unwrap(), "zip", out.to_str().unwrap()).unwrap_err();
+    let err = cr_cli::pack::run(input.to_str().unwrap(), "zip", out.to_str().unwrap()).unwrap_err();
     assert!(err.to_string().contains("unsupported format"));
+}
+
+#[test]
+fn pack_output_inside_input_is_error() {
+    let root = temp_dir("pack_inside");
+    let input = input_dir(&root, "input");
+    fs::write(input.join("a.txt"), b"a").unwrap();
+    let out = input.join("out.vpk");
+
+    let err = cr_cli::pack::run(input.to_str().unwrap(), "vpk", out.to_str().unwrap()).unwrap_err();
+    assert!(err.to_string().contains("inside"));
+    assert!(!out.exists());
 }
 
 fn rgba_vtf_4x4_red() -> Vec<u8> {

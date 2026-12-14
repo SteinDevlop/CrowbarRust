@@ -7,6 +7,7 @@ pub mod check;
 pub mod decompile;
 pub mod domain;
 pub mod game_files;
+pub mod pack;
 pub mod package;
 pub mod ports;
 pub mod progress;
@@ -20,6 +21,7 @@ pub use check::{
     CheckModel, Finding, MaterialRefs, ModelChecksums, ModelMaterials, VmtInfo, VmtParser,
 };
 pub use game_files::{FileLocation, GameFiles};
+pub use pack::{AtomicOutput, PackFolder, PackageWriter};
 pub use package::{
     FolderFiles, PackageEntry, PackageError, PackageOpener, PackageReader, PackageSource,
 };

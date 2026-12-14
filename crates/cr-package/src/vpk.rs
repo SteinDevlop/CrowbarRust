@@ -1,10 +1,12 @@
 //! cr-package::vpk — lector y escritor de paquetes VPK (v44–49).
 
+use cr_app::pack::PackageWriter;
 use cr_app::package::{PackageEntry, PackageError, PackageReader};
 use cr_app::ports::RelPath;
 use cr_domain::ids::Checksum;
 use std::collections::HashMap;
 use std::fs;
+use std::io::Write;
 use std::path::Path;
 
 const MAGIC: u32 = 0x55AA1234;
@@ -151,21 +153,11 @@ fn parse_cstring(data: &[u8], pos: &mut usize) -> Result<String, PackageError> {
     Ok(s)
 }
 
-/// Escribe un paquete VPK v1 con las entradas dadas.
-///
-/// `entries` es una lista de (nombre de ruta relativa, contenido). Todas las
-/// rutas se validan con `RelPath` (no absolutas, sin traversal `..`).
-pub fn write_vpk(path: &Path, entries: &[(&str, &[u8])]) -> Result<(), PackageError> {
-    // Validar que todas las rutas sean RelPath válidas
-    for (name, _) in entries {
-        RelPath::new(name).map_err(PackageError::UnsafePath)?;
-    }
-
-    // Calcular CRC y preparar datos de entrada
-    let mut entry_data: Vec<(String, u32, Vec<u8>)> = Vec::new();
-    for (name, contents) in entries {
-        let crc = crc32(contents);
-        entry_data.push((name.to_string(), crc, contents.to_vec()));
+/// Construye en memoria un paquete VPK v1 con las entradas dadas.
+pub fn build_vpk(files: &[(RelPath, Vec<u8>)]) -> Result<Vec<u8>, PackageError> {
+    let mut entry_data: Vec<(&str, u32, &[u8])> = Vec::new();
+    for (path, contents) in files {
+        entry_data.push((path.as_str(), crc32(contents), contents.as_slice()));
     }
 
     // Construir árbol de directorios (raíz, sin extensión ni carpeta)
@@ -207,8 +199,32 @@ pub fn write_vpk(path: &Path, entries: &[(&str, &[u8])]) -> Result<(), PackageEr
         all_data.extend_from_slice(contents);
     }
 
-    fs::write(path, &all_data).map_err(PackageError::Io)?;
+    Ok(all_data)
+}
 
+/// Escritor VPK que implementa el puerto `PackageWriter`.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct VpkWriter;
+
+impl PackageWriter for VpkWriter {
+    fn pack(&self, files: &[(RelPath, Vec<u8>)], out: &mut dyn Write) -> Result<(), PackageError> {
+        let bytes = build_vpk(files)?;
+        out.write_all(&bytes).map_err(PackageError::Io)
+    }
+}
+
+/// Escribe un paquete VPK v1 con las entradas dadas.
+///
+/// `entries` es una lista de (nombre de ruta relativa, contenido). Todas las
+/// rutas se validan con `RelPath` (no absolutas, sin traversal `..`).
+pub fn write_vpk(path: &Path, entries: &[(&str, &[u8])]) -> Result<(), PackageError> {
+    let mut files = Vec::with_capacity(entries.len());
+    for (name, contents) in entries {
+        let rel = RelPath::new(name).map_err(PackageError::UnsafePath)?;
+        files.push((rel, contents.to_vec()));
+    }
+    let bytes = build_vpk(&files)?;
+    fs::write(path, &bytes).map_err(PackageError::Io)?;
     Ok(())
 }
 

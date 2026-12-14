@@ -12,13 +12,19 @@ pub struct PackageEntry {
     pub crc32: Checksum,
 }
 
-/// Errores de lectura de paquetes.
+/// Errores de lectura y escritura de paquetes.
 #[derive(Debug)]
 pub enum PackageError {
     UnknownFormat,
-    Corrupt { offset: u64, reason: &'static str },
+    Corrupt {
+        offset: u64,
+        reason: &'static str,
+    },
     NotFound(String),
     UnsafePath(PathError),
+    /// Entrada inválida para empaquetar (carpeta vacía, salida dentro de la
+    /// entrada, etc.).
+    InvalidInput(String),
     Io(std::io::Error),
 }
 
@@ -91,6 +97,23 @@ impl<'a> ModelSource for PackageSource<'a> {
     }
 }
 
+impl std::fmt::Display for PackageError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            PackageError::UnknownFormat => write!(f, "unknown package format"),
+            PackageError::Corrupt { offset, reason } => {
+                write!(f, "corrupt package at offset {offset}: {reason}")
+            }
+            PackageError::NotFound(path) => write!(f, "package entry not found: {path}"),
+            PackageError::UnsafePath(error) => write!(f, "unsafe package path: {error:?}"),
+            PackageError::InvalidInput(message) => write!(f, "invalid pack input: {message}"),
+            PackageError::Io(error) => write!(f, "package io error: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for PackageError {}
+
 /// Puerto: abre un paquete desde disco en el formato que corresponda.
 ///
 /// Lo implementan los adaptadores de paquete (`cr-package`); permite que
@@ -105,4 +128,12 @@ pub trait PackageOpener: Send + Sync {
 /// `cr-platform` sobre el sistema de archivos.
 pub trait FolderFiles: Send + Sync {
     fn files(&self) -> Result<Vec<(RelPath, Vec<u8>)>, StoreError>;
+
+    /// Raíz de la carpeta, si el adaptador la conoce.
+    ///
+    /// Permite rechazar un destino dentro de la propia entrada antes de
+    /// escribir (P4-T02).
+    fn root(&self) -> Option<&std::path::Path> {
+        None
+    }
 }

@@ -108,6 +108,17 @@ fn write_gma_roundtrip_reads_back_all_entries() {
 }
 
 #[test]
+fn gma_has_trailing_crc() {
+    let files = vec![(RelPath::new("a.txt").unwrap(), b"a".to_vec())];
+    let bytes = cr_package::gma::build_gma(&files, "name", "description", "author").unwrap();
+    assert!(bytes.len() > 4);
+
+    let (body, trailer) = bytes.split_at(bytes.len() - 4);
+    let expected = u32::from_le_bytes([trailer[0], trailer[1], trailer[2], trailer[3]]);
+    assert_eq!(expected, body.crc32());
+}
+
+#[test]
 fn write_gma_empty_entries_produces_valid_file() {
     let entries: &[(&str, &[u8])] = &[];
     let path = gma_test_path("write_empty.gma");

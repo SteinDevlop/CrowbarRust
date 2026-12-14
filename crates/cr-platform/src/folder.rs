@@ -90,6 +90,10 @@ impl FolderFiles for DiskFolder {
         out.sort_by(|a, b| a.0.as_str().cmp(b.0.as_str()));
         Ok(out)
     }
+
+    fn root(&self) -> Option<&Path> {
+        Some(&self.base_dir)
+    }
 }
 
 fn collect_all_files(

@@ -1,10 +1,12 @@
 //! cr-package::gma — lector y escritor de paquetes GMA (Garry's Mod Addon).
 
+use cr_app::pack::PackageWriter;
 use cr_app::package::{PackageEntry, PackageError, PackageReader};
 use cr_app::ports::RelPath;
 use cr_domain::ids::Checksum;
 use std::collections::HashMap;
 use std::fs;
+use std::io::Write;
 use std::path::Path;
 
 pub fn open(path: &Path) -> Result<Box<dyn PackageReader>, PackageError> {
@@ -178,23 +180,20 @@ impl PackageReader for GmaReader {
     }
 }
 
-/// Escribe un paquete GMA con las entradas dadas.
+/// Construye en memoria un paquete GMA con las entradas dadas.
 ///
-/// `entries` es una lista de (nombre de ruta relativa, contenido).
-/// `name`, `description` y `author` son los metadatos del addon.
-///
-/// Todas las rutas se validan con `RelPath` (no absolutas, sin traversal `..`).
-pub fn write_gma(
-    path: &Path,
-    entries: &[(&str, &[u8])],
+/// Cierra el archivo con el CRC32 de todo el contenido anterior, como exige
+/// el formato (P4-T02).
+pub fn build_gma(
+    files: &[(RelPath, Vec<u8>)],
     name: &str,
     description: &str,
     author: &str,
-) -> Result<(), PackageError> {
-    // Validar que todas las rutas sean RelPath válidas
-    for (entry_path, _) in entries {
-        RelPath::new(entry_path).map_err(PackageError::UnsafePath)?;
-    }
+) -> Result<Vec<u8>, PackageError> {
+    let entries: Vec<(&str, &[u8])> = files
+        .iter()
+        .map(|(path, contents)| (path.as_str(), contents.as_slice()))
+        .collect();
 
     let mut all_data = Vec::new();
 
@@ -239,8 +238,48 @@ pub fn write_gma(
     // Datos de archivos concatenados
     all_data.extend_from_slice(&file_data);
 
-    fs::write(path, &all_data).map_err(PackageError::Io)?;
+    // CRC32 final sobre todo el contenido anterior
+    let trailing = crc32(&all_data);
+    all_data.extend_from_slice(&trailing.to_le_bytes());
 
+    Ok(all_data)
+}
+
+/// Escritor GMA que implementa el puerto `PackageWriter`.
+#[derive(Debug, Clone, Default)]
+pub struct GmaWriter {
+    pub title: String,
+    pub description: String,
+    pub author: String,
+}
+
+impl PackageWriter for GmaWriter {
+    fn pack(&self, files: &[(RelPath, Vec<u8>)], out: &mut dyn Write) -> Result<(), PackageError> {
+        let bytes = build_gma(files, &self.title, &self.description, &self.author)?;
+        out.write_all(&bytes).map_err(PackageError::Io)
+    }
+}
+
+/// Escribe un paquete GMA con las entradas dadas.
+///
+/// `entries` es una lista de (nombre de ruta relativa, contenido).
+/// `name`, `description` y `author` son los metadatos del addon.
+///
+/// Todas las rutas se validan con `RelPath` (no absolutas, sin traversal `..`).
+pub fn write_gma(
+    path: &Path,
+    entries: &[(&str, &[u8])],
+    name: &str,
+    description: &str,
+    author: &str,
+) -> Result<(), PackageError> {
+    let mut files = Vec::with_capacity(entries.len());
+    for (entry_path, contents) in entries {
+        let rel = RelPath::new(entry_path).map_err(PackageError::UnsafePath)?;
+        files.push((rel, contents.to_vec()));
+    }
+    let bytes = build_gma(&files, name, description, author)?;
+    fs::write(path, &bytes).map_err(PackageError::Io)?;
     Ok(())
 }
 

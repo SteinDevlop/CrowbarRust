@@ -1,38 +1,46 @@
 //! cr-cli::pack — empaquetar una carpeta en VPK o GMA (F-11).
 //!
 //! Lee todos los archivos de la carpeta de forma recursiva y los escribe en un
-//! único paquete. El formato se elige con `--format vpk|gma`.
+//! único paquete. El formato se elige con `--format vpk|gma`. La escritura es
+//! atómica: un fallo no deja el destino a medias.
 
 use std::path::Path;
 
-use cr_app::package::FolderFiles;
+use cr_app::pack::PackFolder;
+use cr_package::gma::GmaWriter;
+use cr_package::vpk::VpkWriter;
+use cr_platform::atomic::DiskAtomicOutput;
+use cr_platform::folder::DiskFolder;
 
 /// Empaqueta `folder` en `output` con el formato indicado (`vpk` o `gma`).
 pub fn run(folder: &str, format: &str, output: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let source = cr_platform::folder::DiskFolder::new(folder);
-    let files = source
-        .files()
-        .map_err(|e| format!("cannot read folder {folder}: {}", e.message))?;
+    let source = DiskFolder::new(folder);
+    let destination = Path::new(output);
+    let sink = DiskAtomicOutput;
 
-    if files.is_empty() {
-        return Err(format!("no files to pack in {folder}").into());
-    }
-
-    let entries: Vec<(&str, &[u8])> = files
-        .iter()
-        .map(|(path, contents)| (path.as_str(), contents.as_slice()))
-        .collect();
-
-    let dest = Path::new(output);
     match format {
-        "vpk" => cr_package::vpk::write_vpk(dest, &entries)
-            .map_err(|e| format!("vpk write failed: {e:?}"))?,
-        "gma" => {
-            let name = folder_name(folder);
-            cr_package::gma::write_gma(dest, &entries, &name, "", "")
-                .map_err(|e| format!("gma write failed: {e:?}"))?;
+        "vpk" => {
+            let pack = PackFolder {
+                writer: &VpkWriter,
+                output: &sink,
+            };
+            pack.execute(&source, destination)?;
         }
-        other => return Err(format!("unsupported format: {other} (use vpk|gma)").into()),
+        "gma" => {
+            let writer = GmaWriter {
+                title: folder_name(folder),
+                description: String::new(),
+                author: String::new(),
+            };
+            let pack = PackFolder {
+                writer: &writer,
+                output: &sink,
+            };
+            pack.execute(&source, destination)?;
+        }
+        other => {
+            return Err(format!("unsupported format: {other} (use vpk|gma)").into());
+        }
     }
 
     Ok(())
