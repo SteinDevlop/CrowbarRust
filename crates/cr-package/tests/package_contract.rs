@@ -55,14 +55,14 @@ fn package_entry_has_path_size_crc() {
 
 #[test]
 fn package_reader_contract_rejects_unsafe_path() {
-    assert!(matches!(RelPath::new("../x.mdl"), Err(PathError::Traversal(_))));
+    assert!(matches!(
+        RelPath::new("../x.mdl"),
+        Err(PathError::Traversal(_))
+    ));
     assert!(matches!(
         RelPath::new("/etc/x"),
         Err(PathError::Absolute(_))
     ));
-    assert!(matches!(
-        RelPath::new("C:\\x"),
-        Err(PathError::Absolute(_))
-    ));
+    assert!(matches!(RelPath::new("C:\\x"), Err(PathError::Absolute(_))));
     assert!(matches!(RelPath::new(""), Err(PathError::Empty)));
 }
