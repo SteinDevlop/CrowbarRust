@@ -6,10 +6,12 @@
 
 pub mod app;
 pub mod job;
+pub mod screens;
 pub mod strings;
 
 pub use app::AppContext;
 pub use job::{Job, JobState};
+pub use screens::{DecompileScreen, PackScreen, UnpackScreen};
 
 /// Pantalla de la GUI.
 ///
