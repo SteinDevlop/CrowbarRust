@@ -133,7 +133,8 @@ impl RelPath {
     }
 
     pub fn file_stem(&self) -> &str {
-        self.0.rsplit_once('/').map(|(_, f)| f).unwrap_or(&self.0)
+        let name = self.0.rsplit_once('/').map(|(_, f)| f).unwrap_or(&self.0);
+        name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name)
     }
 }
 

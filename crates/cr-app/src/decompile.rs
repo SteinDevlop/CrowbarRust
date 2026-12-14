@@ -78,12 +78,7 @@ pub fn load_model_files(source: &dyn ModelSource, mdl: &RelPath) -> Result<Model
     };
 
     let stem = mdl.file_stem();
-    for companion in [
-        Companion::Vvd,
-        Companion::Vtx,
-        Companion::Phy,
-        Companion::Ani,
-    ] {
+    for companion in [Companion::Vvd, Companion::Phy, Companion::Ani] {
         let path = format!("{stem}.{}", companion_ext(companion));
         if let Some(bytes) = source.read(&RelPath::new(&path).map_err(|e| StoreError {
             path: path.clone(),
@@ -91,11 +86,22 @@ pub fn load_model_files(source: &dyn ModelSource, mdl: &RelPath) -> Result<Model
         })?)? {
             match companion {
                 Companion::Vvd => files.vvd = Some(bytes),
-                Companion::Vtx => files.vtx = Some(bytes),
                 Companion::Phy => files.phy = Some(bytes),
                 Companion::Ani => files.ani = Some(bytes),
-                Companion::Mdl => {}
+                Companion::Mdl | Companion::Vtx => {}
             }
+        }
+    }
+
+    // VTX se lee con prioridad: dx11, dx90, dx80, sw, vtx (primero que exista).
+    for ext in ["dx11.vtx", "dx90.vtx", "dx80.vtx", "sw.vtx", "vtx"] {
+        let path = format!("{stem}.{ext}");
+        if let Some(bytes) = source.read(&RelPath::new(&path).map_err(|e| StoreError {
+            path: path.clone(),
+            message: format!("{e:?}"),
+        })?)? {
+            files.vtx = Some(bytes);
+            break;
         }
     }
 
