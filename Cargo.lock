@@ -112,6 +112,8 @@ dependencies = [
 name = "cr-cli"
 version = "0.1.0"
 dependencies = [
+ "cr-app",
+ "cr-domain",
  "serde",
  "serde_json",
 ]

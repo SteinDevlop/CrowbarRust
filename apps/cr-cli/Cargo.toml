@@ -7,6 +7,10 @@ license = "CC-BY-SA-3.0"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+cr-domain = { path = "../../crates/cr-domain" }
+
+[dev-dependencies]
+cr-app = { path = "../../crates/cr-app" }
 
 [[bin]]
 name = "cr-cli"
