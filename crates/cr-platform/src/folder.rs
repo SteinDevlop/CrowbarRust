@@ -4,6 +4,7 @@
 //! de `RelPath`. No se puede salir de `base_dir` porque `RelPath` rechaza
 //! rutas absolutas y traversal `..`.
 
+use cr_app::package::FolderFiles;
 use cr_app::ports::{FileStore, ModelSource, RelPath, StoreError};
 use std::path::{Path, PathBuf};
 
@@ -64,6 +65,73 @@ impl FileStore for FolderSource {
         })?;
         Ok(())
     }
+}
+
+/// Lector de todos los archivos de una carpeta para empaquetarlos.
+pub struct DiskFolder {
+    base_dir: PathBuf,
+}
+
+impl DiskFolder {
+    pub fn new(base_dir: impl Into<PathBuf>) -> Self {
+        Self {
+            base_dir: base_dir.into(),
+        }
+    }
+}
+
+impl FolderFiles for DiskFolder {
+    fn files(&self) -> Result<Vec<(RelPath, Vec<u8>)>, StoreError> {
+        let mut out = Vec::new();
+        if !self.base_dir.exists() {
+            return Ok(out);
+        }
+        collect_all_files(&self.base_dir, &self.base_dir, &mut out)?;
+        out.sort_by(|a, b| a.0.as_str().cmp(b.0.as_str()));
+        Ok(out)
+    }
+}
+
+fn collect_all_files(
+    base_dir: &Path,
+    current_dir: &Path,
+    out: &mut Vec<(RelPath, Vec<u8>)>,
+) -> Result<(), StoreError> {
+    let mut entries: Vec<PathBuf> = std::fs::read_dir(current_dir)
+        .map_err(|e| StoreError {
+            path: current_dir.to_string_lossy().to_string(),
+            message: e.to_string(),
+        })?
+        .map(|entry| {
+            entry.map(|e| e.path()).map_err(|e| StoreError {
+                path: current_dir.to_string_lossy().to_string(),
+                message: e.to_string(),
+            })
+        })
+        .collect::<Result<_, _>>()?;
+    entries.sort();
+
+    for path in entries {
+        if path.is_dir() {
+            collect_all_files(base_dir, &path, out)?;
+        } else if path.is_file() {
+            let rel = path.strip_prefix(base_dir).map_err(|e| StoreError {
+                path: path.to_string_lossy().to_string(),
+                message: e.to_string(),
+            })?;
+            let rel_str = rel.to_string_lossy().replace('\\', "/");
+            let rel_path = RelPath::new(&rel_str).map_err(|e| StoreError {
+                path: rel_str.clone(),
+                message: format!("invalid relative path: {e:?}"),
+            })?;
+            let contents = std::fs::read(&path).map_err(|e| StoreError {
+                path: rel_str,
+                message: e.to_string(),
+            })?;
+            out.push((rel_path, contents));
+        }
+    }
+    Ok(())
 }
 
 fn list_models_recursive(

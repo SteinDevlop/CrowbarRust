@@ -13,6 +13,8 @@
 //!   cr-cli view <game_dir> <model.mdl>
 //!   cr-cli launch <game_dir>
 //!   cr-cli inspect <model.mdl>
+//!   cr-cli pack <folder> --format vpk|gma -o <file>
+//!   cr-cli texture <vtf> -o <png>
 
 use std::process::ExitCode;
 
@@ -24,7 +26,7 @@ fn main() -> ExitCode {
     if args.len() < 2 {
         eprintln!("usage: cr-cli <command> [args]");
         eprintln!(
-            "commands: decompile, unpack, list, versions, console, compile, view, launch, inspect"
+            "commands: decompile, unpack, list, versions, console, compile, view, launch, inspect, pack, texture"
         );
         return ExitCode::from(2);
     }
@@ -39,6 +41,8 @@ fn main() -> ExitCode {
         "view" => cmd_view(&args[2..]),
         "launch" => cmd_launch(&args[2..]),
         "inspect" => cmd_inspect(&args[2..]),
+        "pack" => cmd_pack(&args[2..]),
+        "texture" => cmd_texture(&args[2..]),
         _ => {
             eprintln!("unknown command: {}", args[1]);
             ExitCode::from(2)
@@ -291,6 +295,56 @@ fn cmd_inspect(args: &[String]) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("inspect failed: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn cmd_pack(args: &[String]) -> ExitCode {
+    if args.is_empty() {
+        eprintln!("usage: cr-cli pack <folder> --format vpk|gma -o <file>");
+        return ExitCode::from(2);
+    }
+    let folder = &args[0];
+    let format = args
+        .iter()
+        .position(|a| a == "--format")
+        .and_then(|i| args.get(i + 1));
+    let output = args
+        .iter()
+        .position(|a| a == "-o")
+        .and_then(|i| args.get(i + 1));
+    let (Some(format), Some(output)) = (format, output) else {
+        eprintln!("usage: cr-cli pack <folder> --format vpk|gma -o <file>");
+        return ExitCode::from(2);
+    };
+    match cr_cli::pack::run(folder, format, output) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("pack failed: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn cmd_texture(args: &[String]) -> ExitCode {
+    if args.is_empty() {
+        eprintln!("usage: cr-cli texture <vtf> -o <png>");
+        return ExitCode::from(2);
+    }
+    let vtf = &args[0];
+    let output = args
+        .iter()
+        .position(|a| a == "-o")
+        .and_then(|i| args.get(i + 1));
+    let Some(output) = output else {
+        eprintln!("usage: cr-cli texture <vtf> -o <png>");
+        return ExitCode::from(2);
+    };
+    match cr_cli::texture::run(vtf, output) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("texture failed: {e}");
             ExitCode::from(1)
         }
     }

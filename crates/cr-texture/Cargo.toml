@@ -6,6 +6,7 @@ license = "CC-BY-SA-3.0"
 
 [dependencies]
 cr-app = { path = "../cr-app" }
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [lib]
 path = "src/lib.rs"

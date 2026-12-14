@@ -90,3 +90,11 @@ impl<'a> ModelSource for PackageSource<'a> {
             })
     }
 }
+
+/// Puerto: lista todos los archivos de una carpeta para empaquetarlos.
+///
+/// Devuelve pares `(ruta relativa, contenido)` con separador `/`. Lo implementa
+/// `cr-platform` sobre el sistema de archivos.
+pub trait FolderFiles: Send + Sync {
+    fn files(&self) -> Result<Vec<(RelPath, Vec<u8>)>, StoreError>;
+}

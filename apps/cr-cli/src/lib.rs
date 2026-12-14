@@ -12,6 +12,8 @@ pub mod console;
 pub mod decompile;
 pub mod inspect;
 pub mod list;
+pub mod pack;
+pub mod texture;
 pub mod unpack;
 pub mod versions;
 
