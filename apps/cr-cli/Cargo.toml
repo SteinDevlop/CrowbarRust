@@ -5,8 +5,6 @@ edition = "2024"
 license = "CC-BY-SA-3.0"
 
 [dependencies]
-cr-app = { path = "../../crates/cr-app" }
-cr-domain = { path = "../../crates/cr-domain" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

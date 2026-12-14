@@ -5,16 +5,11 @@ version = 4
 [[package]]
 name = "cr-app"
 version = "0.1.0"
-dependencies = [
- "cr-domain",
-]
 
 [[package]]
 name = "cr-cli"
 version = "0.1.0"
 dependencies = [
- "cr-app",
- "cr-domain",
  "serde",
  "serde_json",
 ]
@@ -26,17 +21,10 @@ version = "0.1.0"
 [[package]]
 name = "cr-export"
 version = "0.1.0"
-dependencies = [
- "cr-domain",
-]
 
 [[package]]
 name = "cr-mdl"
 version = "0.1.0"
-dependencies = [
- "cr-app",
- "cr-domain",
-]
 
 [[package]]
 name = "cr-platform"

@@ -2,7 +2,7 @@
 
 Reescritura en Rust de [Crowbar](https://steamcommunity.com/groups/CrowbarTool), herramienta de modding para GoldSource y Source Engine, para **Linux y Windows**, ligera y diseñada con principios SOLID.
 
-> **Estado:** fase de documentación. Todavía no hay código Rust ni binarios.
+> **Estado:** fase 0 completa. Workspace de Cargo con crates vacíos; CI (Linux y Windows) y cargo-deny configurados y verdes.
 
 ## Documentación
 

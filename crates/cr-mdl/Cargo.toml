@@ -4,10 +4,6 @@ version = "0.1.0"
 edition = "2024"
 license = "CC-BY-SA-3.0"
 
-[dependencies]
-cr-domain = { path = "../cr-domain" }
-cr-app = { path = "../cr-app" }
-
 [lib]
 path = "src/lib.rs"
 

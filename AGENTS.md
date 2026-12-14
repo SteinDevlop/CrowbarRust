@@ -6,7 +6,7 @@ Punto de entrada para agentes de código. Léelo completo y abre solo el documen
 
 | Qué | Estado |
 |---|---|
-| Código Rust | **No existe todavía.** `crates/` y `apps/` son el diseño objetivo. |
+| Código Rust | **Workspace creado.** `crates/` y `apps/` con crates vacíos; CI y cargo-deny configurados. |
 | Código fuente a portar | `ProyectosBase_Legacy/` (Crowbar, VB.NET, .NET Framework 4, WinForms). **Solo lectura.** |
 | Requisitos | `docs/directives.md` (fuente de verdad; no editar sin petición del usuario). |
 
