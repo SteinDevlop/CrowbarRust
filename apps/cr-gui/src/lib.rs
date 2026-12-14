@@ -12,7 +12,10 @@ pub mod theme;
 
 pub use app::AppContext;
 pub use job::{Job, JobState};
-pub use screens::{DecompileScreen, PackScreen, UnpackScreen};
+pub use screens::{
+    AutorigScreen, CheckScreen, CompileScreen, DecompileScreen, GamesScreen, InspectScreen,
+    OptionsScreen, PackScreen, TextureScreen, UnpackScreen, ViewScreen,
+};
 pub use theme::{ThemeSettings, TomlSettingsStore, apply_theme};
 
 /// Pantalla de la GUI.
