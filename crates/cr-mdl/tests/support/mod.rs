@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! cr-mdl::tests::support — constructores de MDL/VVD/VTX sintéticos para tests.
 
 use cr_domain::ids::BoneIndex;
@@ -5,11 +6,7 @@ use cr_domain::math::Vec3;
 
 /// Crea un buffer de MDL válido con cabecera mínima y un bloque de huesos en `bone_offset`.
 /// Cada hueso ocupa 216 bytes según el plan de fase 1.
-pub fn mdl_with_bones(
-    version: u32,
-    bone_offset: u32,
-    bones: &[BoneData],
-) -> Vec<u8> {
+pub fn mdl_with_bones(version: u32, bone_offset: u32, bones: &[BoneData]) -> Vec<u8> {
     let mut data = vec![0u8; (bone_offset as usize) + (bones.len() * 216)];
     data[0..4].copy_from_slice(b"IDST");
     data[4..8].copy_from_slice(&version.to_le_bytes());
@@ -30,10 +27,6 @@ pub fn mdl_with_bones(
         // byte 31 queda como null terminator (buffer inicializado en ceros)
         // parent en offset 32 del hueso (i32)
         data[base + 32..base + 36].copy_from_slice(&bone.parent.to_le_bytes());
-        // pos en offset 32 del hueso (3 f32)
-        data[base + 32..base + 36].copy_from_slice(&bone.position.x.to_le_bytes());
-        data[base + 36..base + 40].copy_from_slice(&bone.position.y.to_le_bytes());
-        data[base + 40..base + 44].copy_from_slice(&bone.position.z.to_le_bytes());
     }
 
     data
@@ -54,6 +47,14 @@ impl BoneData {
             position: Vec3::new(0.0, 0.0, 0.0),
         }
     }
+
+    pub fn child(name: &str, parent: BoneIndex, position: Vec3) -> Self {
+        Self {
+            name: name.to_string(),
+            parent: parent.0 as i32,
+            position,
+        }
+    }
 }
 
 /// Crea un MDL con attachment en el offset dado.
@@ -62,10 +63,7 @@ pub fn mdl_with_attachments(
     attachment_offset: u32,
     attachments: &[AttachmentData],
 ) -> Vec<u8> {
-    let mut data = vec![
-        0u8;
-        (attachment_offset as usize) + (attachments.len() * 216)
-    ];
+    let mut data = vec![0u8; (attachment_offset as usize) + (attachments.len() * 216)];
     data[0..4].copy_from_slice(b"IDST");
     data[4..8].copy_from_slice(&version.to_le_bytes());
     data[8..12].copy_from_slice(&0i32.to_le_bytes());
