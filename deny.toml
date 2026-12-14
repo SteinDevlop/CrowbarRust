@@ -1,0 +1,13 @@
+# cargo-deny configuration for CrowbarRust.
+# Solo se permiten licencias permisivas.
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Zlib",
+    "Unicode-3.0",
+    "CC-BY-SA-3.0",
+]

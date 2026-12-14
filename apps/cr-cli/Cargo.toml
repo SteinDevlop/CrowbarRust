@@ -2,6 +2,7 @@
 name = "cr-cli"
 version = "0.1.0"
 edition = "2024"
+license = "CC-BY-SA-3.0"
 
 [dependencies]
 cr-app = { path = "../../crates/cr-app" }
