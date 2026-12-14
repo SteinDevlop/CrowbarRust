@@ -9,15 +9,20 @@
 //!   cr-cli list <package>
 //!   cr-cli versions
 //!   cr-cli console
+//!   cr-cli compile <game_dir> <qc_file>
+//!   cr-cli view <game_dir> <model.mdl>
+//!   cr-cli launch <game_dir>
 
 use std::process::ExitCode;
+
+use cr_app::tools::ToolRunner;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
 
     if args.len() < 2 {
         eprintln!("usage: cr-cli <command> [args]");
-        eprintln!("commands: decompile, unpack, list, versions, console");
+        eprintln!("commands: decompile, unpack, list, versions, console, compile, view, launch");
         return ExitCode::from(2);
     }
 
@@ -27,6 +32,9 @@ fn main() -> ExitCode {
         "list" => cmd_list(&args[2..]),
         "versions" => cmd_versions(),
         "console" => cmd_console(),
+        "compile" => cmd_compile(&args[2..]),
+        "view" => cmd_view(&args[2..]),
+        "launch" => cmd_launch(&args[2..]),
         _ => {
             eprintln!("unknown command: {}", args[1]);
             ExitCode::from(2)
@@ -136,4 +144,162 @@ fn cmd_console() -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+fn cmd_compile(args: &[String]) -> ExitCode {
+    if args.len() < 2 {
+        eprintln!("usage: cr-cli compile <game_dir> <qc_file>");
+        return ExitCode::from(2);
+    }
+    let game_dir = &args[0];
+    let qc_file = &args[1];
+
+    let games = match cr_game::setup::detect(std::path::Path::new(game_dir)) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("compile failed: cannot detect game: {e}");
+            return ExitCode::from(1);
+        }
+    };
+
+    let Some(game) = games.into_iter().next() else {
+        eprintln!("compile failed: no game found in {game_dir}");
+        return ExitCode::from(1);
+    };
+
+    let runner = cr_tools::JobRunner::new(Box::new(cr_tools::NativeRunner));
+    let sink = cr_tools_cli_sink();
+    let cancel = cr_app::unpack::SkipFlag::default();
+
+    let cmd = cr_app::tools::ToolCommand {
+        program: game.studiomdl,
+        args: vec![std::ffi::OsString::from(qc_file)],
+        working_dir: Some(game.game_dir.clone()),
+        env: Vec::new(),
+    };
+
+    match runner.run(&cmd, &sink, &cancel) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("compile failed: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn cmd_view(args: &[String]) -> ExitCode {
+    if args.len() < 2 {
+        eprintln!("usage: cr-cli view <game_dir> <model.mdl>");
+        return ExitCode::from(2);
+    }
+    let game_dir = &args[0];
+    let model = &args[1];
+
+    let games = match cr_game::setup::detect(std::path::Path::new(game_dir)) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("view failed: cannot detect game: {e}");
+            return ExitCode::from(1);
+        }
+    };
+
+    let Some(game) = games.into_iter().next() else {
+        eprintln!("view failed: no game found in {game_dir}");
+        return ExitCode::from(1);
+    };
+
+    let Some(viewer) = game.model_viewer else {
+        eprintln!("view failed: no model viewer configured for {game_dir}");
+        return ExitCode::from(1);
+    };
+
+    let runner = cr_tools::JobRunner::new(Box::new(cr_tools::NativeRunner));
+    let sink = cr_tools_cli_sink();
+    let cancel = cr_app::unpack::SkipFlag::default();
+
+    let cmd = cr_app::tools::ToolCommand {
+        program: viewer,
+        args: vec![std::ffi::OsString::from(model)],
+        working_dir: Some(game.game_dir.clone()),
+        env: Vec::new(),
+    };
+
+    match runner.run(&cmd, &sink, &cancel) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("view failed: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn cmd_launch(args: &[String]) -> ExitCode {
+    if args.is_empty() {
+        eprintln!("usage: cr-cli launch <game_dir>");
+        return ExitCode::from(2);
+    }
+    let game_dir = &args[0];
+
+    let games = match cr_game::setup::detect(std::path::Path::new(game_dir)) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("launch failed: cannot detect game: {e}");
+            return ExitCode::from(1);
+        }
+    };
+
+    let Some(game) = games.into_iter().next() else {
+        eprintln!("launch failed: no game found in {game_dir}");
+        return ExitCode::from(1);
+    };
+
+    let Some(executable) = game.executable else {
+        eprintln!("launch failed: no executable configured for {game_dir}");
+        return ExitCode::from(1);
+    };
+
+    let runner = cr_tools::JobRunner::new(Box::new(cr_tools::NativeRunner));
+    let sink = cr_tools_cli_sink();
+    let cancel = cr_app::unpack::SkipFlag::default();
+
+    let cmd = cr_app::tools::ToolCommand {
+        program: executable,
+        args: Vec::new(),
+        working_dir: Some(game.game_dir.clone()),
+        env: Vec::new(),
+    };
+
+    match runner.run(&cmd, &sink, &cancel) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("launch failed: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn cr_tools_cli_sink() -> impl cr_app::ports::ProgressSink {
+    struct CliSink;
+    impl cr_app::ports::ProgressSink for CliSink {
+        fn report(&self, event: cr_app::ports::ProgressEvent) {
+            match event {
+                cr_app::ports::ProgressEvent::Started(p) => {
+                    eprintln!("started: {}", p.as_str());
+                }
+                cr_app::ports::ProgressEvent::Line(line) => {
+                    eprintln!("{line}");
+                }
+                cr_app::ports::ProgressEvent::Finished(p) => {
+                    eprintln!("finished: {}", p.as_str());
+                }
+                cr_app::ports::ProgressEvent::Failed(p, msg) => {
+                    eprintln!("failed: {} — {msg}", p.as_str());
+                }
+                cr_app::ports::ProgressEvent::Warning(w) => {
+                    eprintln!("warning: {w:?}");
+                }
+            }
+        }
+    }
+    CliSink
 }

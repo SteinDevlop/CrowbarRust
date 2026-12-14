@@ -32,3 +32,44 @@ fn cli_main_dispatches_decompile_folder() {
 
     assert!(status.success());
 }
+
+#[test]
+fn cli_main_rejects_unknown_command() {
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_cr-cli"))
+        .args(["no_such_command"])
+        .status()
+        .expect("cr-cli binary must run");
+
+    assert!(!status.success());
+}
+
+#[test]
+fn cli_compile_requires_existing_game_dir() {
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_cr-cli"))
+        .args(["compile", "nonexistent_game_dir", "model.qc"])
+        .status()
+        .expect("cr-cli binary must run");
+
+    // Carpeta de juego inexistente: no hay studiomdl, debe fallar
+    assert!(!status.success());
+}
+
+#[test]
+fn cli_view_requires_existing_game_dir() {
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_cr-cli"))
+        .args(["view", "nonexistent_game_dir", "model.mdl"])
+        .status()
+        .expect("cr-cli binary must run");
+
+    assert!(!status.success());
+}
+
+#[test]
+fn cli_launch_requires_existing_game_dir() {
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_cr-cli"))
+        .args(["launch", "nonexistent_game_dir"])
+        .status()
+        .expect("cr-cli binary must run");
+
+    assert!(!status.success());
+}

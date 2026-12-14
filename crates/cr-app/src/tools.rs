@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
+use std::fmt;
 use std::path::PathBuf;
 
 /// Motor de juego soportado.
@@ -46,6 +47,20 @@ pub enum ToolError {
     Cancelled,
     Io(std::io::Error),
 }
+
+impl fmt::Display for ToolError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ToolError::NotFound(path) => write!(f, "tool not found: {}", path.display()),
+            ToolError::Failed(code) => write!(f, "tool failed with exit code {code}"),
+            ToolError::Reported(msg) => write!(f, "tool reported: {msg}"),
+            ToolError::Cancelled => write!(f, "tool cancelled"),
+            ToolError::Io(e) => write!(f, "tool I/O error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for ToolError {}
 
 /// Puerto: ejecuta una herramienta externa.
 pub trait ToolRunner: Send + Sync {
