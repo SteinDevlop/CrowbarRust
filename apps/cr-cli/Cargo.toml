@@ -1,0 +1,15 @@
+[package]
+name = "cr-cli"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cr-app = { path = "../../crates/cr-app" }
+cr-domain = { path = "../../crates/cr-domain" }
+
+[[bin]]
+name = "cr-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true

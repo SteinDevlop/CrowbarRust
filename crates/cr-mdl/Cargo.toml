@@ -1,0 +1,14 @@
+[package]
+name = "cr-mdl"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cr-domain = { path = "../cr-domain" }
+cr-app = { path = "../cr-app" }
+
+[lib]
+path = "src/lib.rs"
+
+[lints]
+workspace = true

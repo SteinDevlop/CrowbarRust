@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/cr-domain",
+    "crates/cr-app",
+    "crates/cr-mdl",
+    "crates/cr-export",
+    "crates/cr-platform",
+    "apps/cr-cli",
+]
+
+[workspace.dependencies]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
