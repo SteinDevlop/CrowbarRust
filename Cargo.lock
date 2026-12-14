@@ -169,6 +169,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "cr-texture"
+version = "0.1.0"
+dependencies = [
+ "cr-app",
+]
+
+[[package]]
 name = "cr-tools"
 version = "0.1.0"
 dependencies = [

@@ -68,12 +68,13 @@ La rama `feat/fase-1-descompilador` contiene todo el trabajo de Phase 1.
 
 Implementado y verificado con los 4 comandos de `AGENTS.md`:
 
+- **F-17** (completado): crate `cr-texture` con `VtfDecoder` (VTF 7.0–7.5; RGBA8888, BGRA8888, RGB888, BGR888, DXT1, DXT3, DXT5; mip mayor, primer fotograma) implementando el puerto `TextureDecoder` de `cr-app`, y `vmt::parse` (parser KeyValues propio y mínimo que extrae `$basetexture`, `$bumpmap` e `include`).
 - **F-11** (parcial): escritores `vpk::write_vpk` y `gma::write_gma` en `cr-package`, con round-trip contra los lectores existentes.
-- **F-15** (parcial): puerto `ModelChecksums` en `cr-app` y `CheckModel`, que compara los checksums de VVD/VTX/PHY contra el MDL antes de decodificar; `cr-mdl` implementa la extracción (`MdlChecksums`). La revisión de materiales y texturas queda pendiente de `cr-texture`.
+- **F-15** (parcial): puerto `ModelChecksums` en `cr-app` y `CheckModel`, que compara los checksums de VVD/VTX/PHY contra el MDL antes de decodificar; `cr-mdl` implementa la extracción (`MdlChecksums`). La revisión de materiales y texturas queda pendiente de conectar `cr-texture` al chequeo (P4-T05).
 - **F-16** (parcial): `cr-game::search::search_file`, que devuelve todas las copias de un archivo en orden de biblioteca/juego.
 - **F-18** (parcial): `cr-cli inspect <model.mdl>`, que muestra la cabecera MDL.
 
-Pendiente de `cr-texture` (F-17): decodificación VTF, lectura VMT y los hallazgos de material/textura de F-15.
+Pendiente de P4-T05/T06: los hallazgos de material/textura de F-15 (búsqueda de materiales, `MissingMaterial`/`MissingTexture`, ciclos de `include`) y los comandos `pack`, `check`, `find`, `texture` del CLI.
 
 ## Cómo portar un módulo
 

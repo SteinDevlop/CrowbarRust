@@ -10,6 +10,7 @@ pub mod package;
 pub mod ports;
 pub mod progress;
 pub mod registry;
+pub mod texture;
 pub mod tools;
 pub mod unpack;
 
@@ -22,6 +23,7 @@ pub use ports::{
     RelPath, StoreError,
 };
 pub use registry::DecoderRegistry;
+pub use texture::{RgbaImage, TextureDecoder, TextureError};
 pub use tools::{
     Engine, GameSetup, Settings, SettingsStore, ThemeChoice, ToolCommand, ToolError, ToolRunner,
 };
