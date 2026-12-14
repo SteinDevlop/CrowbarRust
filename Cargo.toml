@@ -17,6 +17,8 @@ members = [
 [workspace.dependencies]
 eframe = "0.38"
 egui = "0.38"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -8,10 +8,12 @@ pub mod app;
 pub mod job;
 pub mod screens;
 pub mod strings;
+pub mod theme;
 
 pub use app::AppContext;
 pub use job::{Job, JobState};
 pub use screens::{DecompileScreen, PackScreen, UnpackScreen};
+pub use theme::{ThemeSettings, TomlSettingsStore, apply_theme};
 
 /// Pantalla de la GUI.
 ///
