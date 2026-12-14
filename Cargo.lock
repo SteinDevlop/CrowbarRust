@@ -131,6 +131,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cr-game"
+version = "0.1.0"
+dependencies = [
+ "cr-app",
+ "cr-domain",
+]
+
+[[package]]
 name = "cr-mdl"
 version = "0.1.0"
 dependencies = [
@@ -150,6 +158,9 @@ dependencies = [
 [[package]]
 name = "cr-platform"
 version = "0.1.0"
+dependencies = [
+ "cr-app",
+]
 
 [[package]]
 name = "cr-tools"

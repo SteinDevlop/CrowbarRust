@@ -8,6 +8,7 @@ members = [
     "crates/cr-package",
     "crates/cr-platform",
     "crates/cr-tools",
+    "crates/cr-game",
     "apps/cr-cli",
 ]
 

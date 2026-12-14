@@ -1,0 +1,102 @@
+//! cr-platform::folder — ModelSource y FileStore sobre carpetas de disco.
+//!
+//! Todas las rutas se resuelven contra `base_dir` usando el separador `/`
+//! de `RelPath`. No se puede salir de `base_dir` porque `RelPath` rechaza
+//! rutas absolutas y traversal `..`.
+
+use cr_app::ports::{FileStore, ModelSource, RelPath, StoreError};
+use std::path::{Path, PathBuf};
+
+/// Fuente y almacén de archivos basado en una carpeta de disco.
+///
+/// Implementa tanto `ModelSource` (leer y listar) como `FileStore` (escribir).
+pub struct FolderSource {
+    base_dir: PathBuf,
+}
+
+impl FolderSource {
+    pub fn new(base_dir: impl Into<PathBuf>) -> Self {
+        Self {
+            base_dir: base_dir.into(),
+        }
+    }
+
+    fn full_path(&self, path: &RelPath) -> PathBuf {
+        self.base_dir.join(path.as_str())
+    }
+}
+
+impl ModelSource for FolderSource {
+    fn read(&self, path: &RelPath) -> Result<Option<Vec<u8>>, StoreError> {
+        let full = self.full_path(path);
+        match std::fs::read(&full) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(StoreError {
+                path: path.as_str().to_string(),
+                message: e.to_string(),
+            }),
+        }
+    }
+
+    fn list_models(&self, recursive: bool) -> Result<Vec<RelPath>, StoreError> {
+        let mut models = Vec::new();
+        list_models_recursive(&self.base_dir, &self.base_dir, recursive, &mut models)?;
+        Ok(models)
+    }
+}
+
+impl FileStore for FolderSource {
+    fn write(&self, path: &RelPath, contents: &[u8]) -> Result<(), StoreError> {
+        let full = self.full_path(path);
+        if let Some(parent) = full.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| StoreError {
+                path: path.as_str().to_string(),
+                message: e.to_string(),
+            })?;
+        }
+        std::fs::write(&full, contents).map_err(|e| StoreError {
+            path: path.as_str().to_string(),
+            message: e.to_string(),
+        })?;
+        Ok(())
+    }
+}
+
+fn list_models_recursive(
+    base_dir: &Path,
+    current_dir: &Path,
+    recursive: bool,
+    models: &mut Vec<RelPath>,
+) -> Result<(), StoreError> {
+    for entry in std::fs::read_dir(current_dir).map_err(|e| StoreError {
+        path: base_dir.to_string_lossy().to_string(),
+        message: e.to_string(),
+    })? {
+        let entry = entry.map_err(|e| StoreError {
+            path: base_dir.to_string_lossy().to_string(),
+            message: e.to_string(),
+        })?;
+        let path = entry.path();
+
+        if path.is_dir() {
+            if recursive {
+                list_models_recursive(base_dir, &path, recursive, models)?;
+            }
+        } else if path.is_file()
+            && let Some(ext) = path.extension()
+            && ext == "mdl"
+        {
+            let rel = path.strip_prefix(base_dir).map_err(|e| StoreError {
+                path: base_dir.to_string_lossy().to_string(),
+                message: e.to_string(),
+            })?;
+            let rel_str = rel.to_string_lossy().replace('\\', "/");
+            models.push(RelPath::new(&rel_str).map_err(|e| StoreError {
+                path: base_dir.to_string_lossy().to_string(),
+                message: format!("invalid relative path: {e:?}"),
+            })?);
+        }
+    }
+    Ok(())
+}

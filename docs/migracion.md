@@ -58,6 +58,12 @@ Cada fase termina con un binario utilizable y sus tests en verde en ambos SO.
 
 El autorigger (A-01) queda fuera de las fases.
 
+## Estado de Phase 1 (completado)
+
+Todas las tareas P1-T01 a P1-T17 están implementadas, compilan y pasan los 4 comandos de verificación de `AGENTS.md` (`cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `cargo deny check`).
+
+La rama `feat/fase-1-descompilador` contiene todo el trabajo de Phase 1.
+
 ## Cómo portar un módulo
 
 1. Leer el código legacy y anotar entradas, salidas y casos especiales.

@@ -8,9 +8,11 @@ use serde::Deserialize;
 use std::collections::HashSet;
 use std::process::Command;
 
+pub mod console;
 pub mod decompile;
 pub mod list;
 pub mod unpack;
+pub mod versions;
 
 // Crates that are adapters: they may depend on cr-app and cr-domain, but never
 // on another adapter.
