@@ -5,6 +5,7 @@ edition = "2024"
 license = "CC-BY-SA-3.0"
 
 [dependencies]
+cr-app = { path = "../cr-app" }
 cr-domain = { path = "../cr-domain" }
 
 [lib]

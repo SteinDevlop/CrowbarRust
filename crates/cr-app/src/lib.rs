@@ -3,6 +3,7 @@
 //! Depende solo de cr-domain.
 
 pub mod batch;
+pub mod check;
 pub mod decompile;
 pub mod domain;
 pub mod package;
@@ -13,6 +14,7 @@ pub mod tools;
 pub mod unpack;
 
 pub use batch::DecompileBatch;
+pub use check::{CheckModel, Finding, ModelChecksums};
 pub use package::{PackageEntry, PackageError, PackageReader, PackageSource};
 pub use ports::{
     CancelToken, Companion, DecodeError, Decoded, ExportError, ExportOptions, ExportedFile,

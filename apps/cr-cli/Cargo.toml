@@ -13,6 +13,7 @@ cr-platform = { path = "../../crates/cr-platform" }
 cr-package = { path = "../../crates/cr-package" }
 cr-tools = { path = "../../crates/cr-tools" }
 cr-game = { path = "../../crates/cr-game" }
+cr-mdl = { path = "../../crates/cr-mdl" }
 
 [dev-dependencies]
 

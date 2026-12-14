@@ -10,6 +10,7 @@ use std::process::Command;
 
 pub mod console;
 pub mod decompile;
+pub mod inspect;
 pub mod list;
 pub mod unpack;
 pub mod versions;

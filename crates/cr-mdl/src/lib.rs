@@ -2,5 +2,6 @@
 //!
 //! Adaptador: implementa puertos de cr-app, no conoce otros adaptadores.
 
+pub mod checksums;
 pub mod common;
 pub mod v44_49;

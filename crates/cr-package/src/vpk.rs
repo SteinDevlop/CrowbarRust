@@ -1,4 +1,4 @@
-//! cr-package::vpk — lector de paquetes VPK (v44–49).
+//! cr-package::vpk — lector y escritor de paquetes VPK (v44–49).
 
 use cr_app::package::{PackageEntry, PackageError, PackageReader};
 use cr_app::ports::RelPath;
@@ -149,4 +149,81 @@ fn parse_cstring(data: &[u8], pos: &mut usize) -> Result<String, PackageError> {
     })?;
     *pos += 1;
     Ok(s)
+}
+
+/// Escribe un paquete VPK v1 con las entradas dadas.
+///
+/// `entries` es una lista de (nombre de ruta relativa, contenido). Todas las
+/// rutas se validan con `RelPath` (no absolutas, sin traversal `..`).
+pub fn write_vpk(path: &Path, entries: &[(&str, &[u8])]) -> Result<(), PackageError> {
+    // Validar que todas las rutas sean RelPath válidas
+    for (name, _) in entries {
+        RelPath::new(name).map_err(PackageError::UnsafePath)?;
+    }
+
+    // Calcular CRC y preparar datos de entrada
+    let mut entry_data: Vec<(String, u32, Vec<u8>)> = Vec::new();
+    for (name, contents) in entries {
+        let crc = crc32(contents);
+        entry_data.push((name.to_string(), crc, contents.to_vec()));
+    }
+
+    // Construir árbol de directorios (raíz, sin extensión ni carpeta)
+    let mut dir_data = Vec::new();
+    dir_data.push(0); // extensión vacía
+    dir_data.push(0); // carpeta vacía (raíz)
+    for (name, _, _) in &entry_data {
+        dir_data.extend_from_slice(name.as_bytes());
+        dir_data.push(0);
+    }
+    dir_data.push(0); // fin de nombres
+
+    let dir_size = dir_data.len() as u32;
+    let entry_start = 12 + dir_size as usize;
+
+    // Construir archivo completo
+    let mut all_data = Vec::new();
+    all_data.extend_from_slice(&MAGIC.to_le_bytes());
+    all_data.extend_from_slice(&1u32.to_le_bytes()); // versión v1
+    all_data.extend_from_slice(&dir_size.to_le_bytes());
+    all_data.extend_from_slice(&dir_data);
+
+    // Entradas + datos de archivos
+    let entry_bytes_len = entry_data.len() * 20;
+    let mut offset = (entry_start + entry_bytes_len) as u32;
+    let mut entry_bytes = Vec::new();
+    for (_, crc, contents) in &entry_data {
+        entry_bytes.extend_from_slice(&crc.to_le_bytes());
+        entry_bytes.extend_from_slice(&1u16.to_le_bytes()); // preload
+        entry_bytes.extend_from_slice(&0x7FFFu16.to_le_bytes()); // archiveIndex = mismo archivo
+        entry_bytes.extend_from_slice(&offset.to_le_bytes());
+        entry_bytes.extend_from_slice(&(contents.len() as u32).to_le_bytes());
+        entry_bytes.extend_from_slice(&0xFFFFu16.to_le_bytes()); // terminator
+        entry_bytes.extend_from_slice(&1u16.to_le_bytes()); // preload again
+        offset += contents.len() as u32;
+    }
+    all_data.extend_from_slice(&entry_bytes);
+    for (_, _, contents) in &entry_data {
+        all_data.extend_from_slice(contents);
+    }
+
+    fs::write(path, &all_data).map_err(PackageError::Io)?;
+
+    Ok(())
+}
+
+/// CRC32 (polinomio 0xEDB88320, reflectado) usado por VPK y GMA.
+fn crc32(data: &[u8]) -> u32 {
+    let mut crc: u32 = 0xFFFFFFFF;
+    for &byte in data {
+        crc ^= byte as u32;
+        for _ in 0..8 {
+            if crc & 1 == 1 {
+                crc = (crc >> 1) ^ 0xEDB88320;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    !crc
 }

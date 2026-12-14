@@ -115,8 +115,11 @@ version = "0.1.0"
 dependencies = [
  "cr-app",
  "cr-domain",
+ "cr-game",
+ "cr-mdl",
  "cr-package",
  "cr-platform",
+ "cr-tools",
  "serde",
  "serde_json",
 ]
@@ -144,6 +147,7 @@ dependencies = [
 name = "cr-mdl"
 version = "0.1.0"
 dependencies = [
+ "cr-app",
  "cr-domain",
  "proptest",
 ]

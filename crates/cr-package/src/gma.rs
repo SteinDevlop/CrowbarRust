@@ -1,4 +1,4 @@
-//! cr-package::gma — lector de paquetes GMA (Garry's Mod Addon).
+//! cr-package::gma — lector y escritor de paquetes GMA (Garry's Mod Addon).
 
 use cr_app::package::{PackageEntry, PackageError, PackageReader};
 use cr_app::ports::RelPath;
@@ -176,4 +176,86 @@ impl PackageReader for GmaReader {
             .cloned()
             .ok_or_else(|| PackageError::NotFound(path.as_str().to_string()))
     }
+}
+
+/// Escribe un paquete GMA con las entradas dadas.
+///
+/// `entries` es una lista de (nombre de ruta relativa, contenido).
+/// `name`, `description` y `author` son los metadatos del addon.
+///
+/// Todas las rutas se validan con `RelPath` (no absolutas, sin traversal `..`).
+pub fn write_gma(
+    path: &Path,
+    entries: &[(&str, &[u8])],
+    name: &str,
+    description: &str,
+    author: &str,
+) -> Result<(), PackageError> {
+    // Validar que todas las rutas sean RelPath válidas
+    for (entry_path, _) in entries {
+        RelPath::new(entry_path).map_err(PackageError::UnsafePath)?;
+    }
+
+    let mut all_data = Vec::new();
+
+    // Cabecera GMAD
+    all_data.extend_from_slice(b"GMAD");
+    all_data.extend_from_slice(&1u8.to_le_bytes()); // versión
+    all_data.extend_from_slice(&0u64.to_le_bytes()); // steamid
+    all_data.extend_from_slice(&0u64.to_le_bytes()); // timestamp
+
+    // Lista de cadenas requeridas (vacía: solo terminador)
+    all_data.push(0);
+
+    // name, description, author (cada una terminada en 0)
+    all_data.extend_from_slice(name.as_bytes());
+    all_data.push(0);
+    all_data.extend_from_slice(description.as_bytes());
+    all_data.push(0);
+    all_data.extend_from_slice(author.as_bytes());
+    all_data.push(0);
+
+    // addonVersion i32
+    all_data.extend_from_slice(&1i32.to_le_bytes());
+
+    // Entradas + datos concatenados
+    let mut file_data = Vec::new();
+    for (i, (entry_path, contents)) in entries.iter().enumerate() {
+        // Número de entrada (empezando en 1)
+        all_data.extend_from_slice(&((i as u32 + 1).to_le_bytes()));
+        // Ruta (cstring)
+        all_data.extend_from_slice(entry_path.as_bytes());
+        all_data.push(0);
+        // Tamaño i64
+        all_data.extend_from_slice(&(contents.len() as i64).to_le_bytes());
+        // CRC u32
+        all_data.extend_from_slice(&crc32(contents).to_le_bytes());
+
+        file_data.extend_from_slice(contents);
+    }
+    // Número 0 = fin de entradas
+    all_data.extend_from_slice(&0u32.to_le_bytes());
+
+    // Datos de archivos concatenados
+    all_data.extend_from_slice(&file_data);
+
+    fs::write(path, &all_data).map_err(PackageError::Io)?;
+
+    Ok(())
+}
+
+/// CRC32 (polinomio 0xEDB88320, reflectado) usado por VPK y GMA.
+fn crc32(data: &[u8]) -> u32 {
+    let mut crc: u32 = 0xFFFFFFFF;
+    for &byte in data {
+        crc ^= byte as u32;
+        for _ in 0..8 {
+            if crc & 1 == 1 {
+                crc = (crc >> 1) ^ 0xEDB88320;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    !crc
 }

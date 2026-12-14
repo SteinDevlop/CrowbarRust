@@ -12,6 +12,7 @@
 //!   cr-cli compile <game_dir> <qc_file>
 //!   cr-cli view <game_dir> <model.mdl>
 //!   cr-cli launch <game_dir>
+//!   cr-cli inspect <model.mdl>
 
 use std::process::ExitCode;
 
@@ -22,7 +23,9 @@ fn main() -> ExitCode {
 
     if args.len() < 2 {
         eprintln!("usage: cr-cli <command> [args]");
-        eprintln!("commands: decompile, unpack, list, versions, console, compile, view, launch");
+        eprintln!(
+            "commands: decompile, unpack, list, versions, console, compile, view, launch, inspect"
+        );
         return ExitCode::from(2);
     }
 
@@ -35,6 +38,7 @@ fn main() -> ExitCode {
         "compile" => cmd_compile(&args[2..]),
         "view" => cmd_view(&args[2..]),
         "launch" => cmd_launch(&args[2..]),
+        "inspect" => cmd_inspect(&args[2..]),
         _ => {
             eprintln!("unknown command: {}", args[1]);
             ExitCode::from(2)
@@ -273,6 +277,20 @@ fn cmd_launch(args: &[String]) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("launch failed: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn cmd_inspect(args: &[String]) -> ExitCode {
+    if args.is_empty() {
+        eprintln!("usage: cr-cli inspect <model.mdl>");
+        return ExitCode::from(2);
+    }
+    match cr_cli::inspect::run(&args[0]) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("inspect failed: {e}");
             ExitCode::from(1)
         }
     }

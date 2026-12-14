@@ -64,6 +64,17 @@ Todas las tareas P1-T01 a P1-T17 están implementadas, compilan y pasan los 4 co
 
 La rama `feat/fase-1-descompilador` contiene todo el trabajo de Phase 1.
 
+## Estado de Phase 4 (parcial)
+
+Implementado y verificado con los 4 comandos de `AGENTS.md`:
+
+- **F-11** (parcial): escritores `vpk::write_vpk` y `gma::write_gma` en `cr-package`, con round-trip contra los lectores existentes.
+- **F-15** (parcial): puerto `ModelChecksums` en `cr-app` y `CheckModel`, que compara los checksums de VVD/VTX/PHY contra el MDL antes de decodificar; `cr-mdl` implementa la extracción (`MdlChecksums`). La revisión de materiales y texturas queda pendiente de `cr-texture`.
+- **F-16** (parcial): `cr-game::search::search_file`, que devuelve todas las copias de un archivo en orden de biblioteca/juego.
+- **F-18** (parcial): `cr-cli inspect <model.mdl>`, que muestra la cabecera MDL.
+
+Pendiente de `cr-texture` (F-17): decodificación VTF, lectura VMT y los hallazgos de material/textura de F-15.
+
 ## Cómo portar un módulo
 
 1. Leer el código legacy y anotar entradas, salidas y casos especiales.
