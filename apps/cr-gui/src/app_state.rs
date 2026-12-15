@@ -5,6 +5,7 @@
 //! Orquesta cr-app (casos de uso), cr-tools (runners), cr-game (detección),
 //! cr-package (escritores), cr-mdl (inspector) y cr-platform (archivos).
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::{
@@ -25,7 +26,7 @@ use cr_platform::folder::DiskFolder;
 use cr_game::setup::detect as detect_games;
 
 use cr_package::gma::GmaWriter;
-use cr_package::opener::VpkOpener;
+use cr_package::opener::{GmaOpener, VpkOpener};
 use cr_package::vpk::VpkWriter;
 
 use cr_mdl::checksums::MdlChecksums;
@@ -204,6 +205,7 @@ impl AppState {
 
     /// Detecta juegos instalados en una biblioteca de Steam.
     pub fn detect_games(&mut self, library: &Path) {
+        self.log(format!("Escaneando biblioteca: {}", library.display()));
         match detect_games(library) {
             Ok(games) => {
                 self.games = games;
@@ -558,18 +560,41 @@ pub fn view_model_impl(
     let viewer = game
         .model_viewer
         .as_ref()
-        .ok_or("No hay visor configurado para este juego")?;
+        .ok_or_else(|| {
+            let msg = "No hay visor configurado para este juego";
+            sink.report(ProgressEvent::Failed(
+                RelPath::new(model_path).unwrap_or_else(|_| RelPath::new("").unwrap()),
+                msg.to_string(),
+            ));
+            msg.to_string()
+        })?;
     let cancel = SkipFlag::default();
     let runner = GuiToolRunner;
+
+    // Argumentos iguales al legacy de Crowbar: -olddialogs -game "<ruta_del_juego>" <modelo>
+    // El flag -game le dice a HLMV dónde buscar materiales, texturas y otros recursos.
+    let game_path = game.game_dir.to_string_lossy().to_string();
+    let mut args: Vec<OsString> = Vec::new();
+    args.push(OsString::from("-olddialogs"));
+    args.push(OsString::from("-game"));
+    args.push(OsString::from(game_path));
+    args.push(OsString::from(model_path));
+
     let command = ToolCommand {
         program: viewer.clone(),
-        args: vec![std::ffi::OsString::from(model_path)],
+        args,
         working_dir: Some(game.game_dir.clone()),
         env: Vec::new(),
     };
     runner
         .run(&command, sink, &cancel)
-        .map_err(|e| format!("{e:?}"))
+        .map_err(|e| {
+            let msg = format!("{e:?}");
+            if let Ok(rp) = RelPath::new(model_path) {
+                sink.report(ProgressEvent::Failed(rp, msg.clone()));
+            }
+            msg
+        })
 }
 
 /// Caso de uso: desempaquetar un paquete (sin estado mutable).
@@ -579,8 +604,17 @@ pub fn unpack_package_impl(
     filter: Option<&str>,
     sink: &dyn ProgressSink,
 ) -> Result<usize, String> {
-    let opener = VpkOpener;
-    let package = opener.open(package_path).map_err(|e| format!("{e:?}"))?;
+    use cr_app::ports::RelPath;
+    let package = VpkOpener
+        .open(package_path)
+        .or_else(|_vpk_err| GmaOpener.open(package_path))
+        .map_err(|e| {
+            let msg = format!("{e:?}");
+            if let Ok(rp) = RelPath::new(package_path.to_string_lossy().as_ref()) {
+                sink.report(ProgressEvent::Failed(rp, msg.clone()));
+            }
+            msg
+        })?;
     let store = DiskFileStore::new(output_dir.to_path_buf());
     let cancel = AppCancelToken::shared(Arc::new(AtomicBool::new(false)));
     let use_case = cr_app::unpack::UnpackPackage::new();
