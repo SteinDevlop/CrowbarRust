@@ -554,12 +554,13 @@ pub fn decompile_model_impl(
 /// Caso de uso: ver un modelo en el visor del juego (sin estado mutable).
 ///
 /// Replica el comportamiento "View as replacement" de Crowbar legacy:
-/// 1. Copia el modelo a `<game_dir>/crowbar-gui-temp/models/`.
+/// 1. Copia el modelo a `<game_dir>/crowbar/models/`.
 /// 2. Modifica `<game_dir>/gameinfo.txt` para agregar la carpeta temporal
 ///    como ruta de búsqueda adicional (como hace el legacy con
 ///    GameInfoTxtFile.WriteNewGamePath).
-/// 3. Lanza HLMV con `-olddialogs -game "<game_dir>" <modelo>`.
-/// 4. Reverte el gameinfo.txt al terminar.
+/// 3. Cambia el working directory a `<game_dir>/crowbar/models/`.
+/// 4. Lanza HLMV con `-olddialogs -game "<game_dir>" <modelo_relativo>`.
+/// 5. Reverte el gameinfo.txt al terminar.
 pub fn view_model_impl(
     game: &GameSetup,
     model_path: &str,
@@ -588,9 +589,9 @@ pub fn view_model_impl(
     }
 
     // --- "View as replacement" como el legacy de Crowbar ---
-    // Copiamos el modelo a una carpeta temporal dentro del juego para que
-    // HLMV pueda encontrarlo dentro del contexto del juego.
-    let temp_game_dir = game.game_dir.join("crowbar-gui-temp");
+    // Copiamos el modelo y sus archivos hermanos a una carpeta temporal
+    // dentro del juego para que HLMV pueda encontrarlos en contexto.
+    let temp_game_dir = game.game_dir.join("crowbar");
     let temp_models_dir = temp_game_dir.join("models");
 
     let model_file_name = model_path_buf
@@ -611,6 +612,38 @@ pub fn view_model_impl(
         return Err(msg);
     }
 
+    // Copiar archivos hermanos del modelo (.phy, .vtx, .vvd, .ani, etc.),
+    // igual que hace el legacy de Crowbar en CreateReplacementModelFiles.
+    let model_stem = model_path_buf
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
+    let model_parent = model_path_buf
+        .parent()
+        .unwrap_or(std::path::Path::new("."));
+
+    let mut copied_files: Vec<std::path::PathBuf> = Vec::new();
+
+    // Extensiones conocidas de acompañamiento de un MDL en Source.
+    let sibling_extensions = [
+        "phy", "vtx", "vvd", "ani", "dx80.vtx", "dx90.vtx", "dx11.vtx",
+        "sw.vtx", "vtx",
+    ];
+    for ext in &sibling_extensions {
+        let sibling_path = model_parent.join(format!("{model_stem}.{ext}"));
+        if sibling_path.is_file() {
+            let dest = temp_models_dir.join(sibling_path.file_name().unwrap());
+            if let Err(e) = std::fs::copy(&sibling_path, &dest) {
+                sink.report(ProgressEvent::Line(format!(
+                    "Advertencia: no se pudo copiar {ext}: {e}"
+                )));
+            } else {
+                copied_files.push(dest);
+            }
+        }
+    }
+
     if let Err(e) = std::fs::copy(&model_path_buf, &temp_model_path) {
         let msg = format!("No se pudo copiar el modelo al entorno temporal: {e}");
         sink.report(ProgressEvent::Failed(
@@ -624,31 +657,46 @@ pub fn view_model_impl(
     // búsqueda, exactamente como hace el legacy de Crowbar con
     // GameInfoTxtFile.WriteNewGamePath.
     let gameinfo_path = game.game_dir.join("gameinfo.txt");
-    let gameinfo_backup = modify_gameinfo_for_replacement(&gameinfo_path, "crowbar-gui-temp")?;
+    sink.report(ProgressEvent::Line(format!(
+        "View as replacement: iniciando para {}",
+        model_file_name
+    )));
+    let gameinfo_backup =
+        match modify_gameinfo_for_replacement(&gameinfo_path, "crowbar") {
+            Ok(b) => b,
+            Err(e) => {
+                sink.report(ProgressEvent::Failed(
+                    RelPath::new(model_path)
+                        .unwrap_or_else(|_| RelPath::new("").unwrap()),
+                    format!("Error modificando gameinfo.txt: {e}"),
+                ));
+                return Err(e);
+            }
+        };
 
-    // Lanzar HLMV apuntando al juego original (que tiene el gameinfo.txt
-    // modificado para incluir la carpeta temporal como ruta de búsqueda).
+    // Lanzar HLMV apuntando al juego original. El modelo se pasa como ruta
+    // relativa desde la carpeta models/ (working_dir), igual que el legacy.
     let game_dir_str = game.game_dir.to_string_lossy().to_string();
-    let model_full_str = temp_model_path.to_string_lossy().to_string();
+    let model_relative_str = model_file_name;
 
     sink.report(ProgressEvent::Line(format!(
-        "Lanzando HLMV: {} -olddialogs -game \"{}\" \"{}\"",
+        "Lanzando HLMV: {} -olddialogs -game \"{}\" {}",
         viewer.display(),
         game_dir_str,
-        model_full_str
+        model_relative_str
     )));
 
     let args: Vec<OsString> = vec![
         OsString::from("-olddialogs"),
         OsString::from("-game"),
         OsString::from(game_dir_str),
-        OsString::from(model_full_str),
+        OsString::from(model_relative_str),
     ];
 
     let command = ToolCommand {
         program: viewer.clone(),
         args,
-        working_dir: Some(game.game_dir.clone()),
+        working_dir: Some(temp_models_dir.clone()),
         env: Vec::new(),
     };
     let result = runner.run(&command, sink, &cancel);
@@ -662,10 +710,18 @@ pub fn view_model_impl(
     }
     let _ = std::fs::remove_file(&gameinfo_backup);
 
+    // Eliminar archivos temporales de reemplazo (DeleteReplacementModelFiles).
+    for f in &copied_files {
+        let _ = std::fs::remove_file(f);
+    }
+    let _ = std::fs::remove_file(&temp_model_path);
+    let _ = std::fs::remove_dir(&temp_models_dir);
+    let _ = std::fs::remove_dir(&temp_game_dir);
+
     result.map_err(|e| {
         let msg = match e {
             cr_app::tools::ToolError::Failed(code) => {
-                format!("HLMV cerró con código de salida {code} (el visor es un programa externo; modelos de otros juegos pueden hacer que cierre inesperadamente)")
+                format!("HLMV cerró con código de salida {code}")
             }
             cr_app::tools::ToolError::Reported(msg) => format!("HLMV reportó: {msg}"),
             other => format!("{other:?}"),
@@ -681,12 +737,12 @@ pub fn view_model_impl(
 /// `SearchPaths`, exactamente como hace el legacy de Crowbar con
 /// `GameInfoTxtFile.WriteNewGamePath`.
 ///
+/// Inserta al principio del bloque SearchPaths (justo después de la llave
+/// de apertura del bloque), usando tabs de indentación. Es idempotente:
+/// si ya existe una entrada `"Game" "<search_path>"` no duplica.
+///
 /// Hace un backup del archivo original y retorna su ruta para poder revertir
 /// después.
-///
-/// Si no encuentra un bloque `SearchPaths`, busca el bloque `FileSystem` y
-/// agrega uno nuevo dentro. Si no encuentra `FileSystem`, agrega ambos al
-/// final del archivo.
 fn modify_gameinfo_for_replacement(
     gameinfo_path: &std::path::Path,
     search_path: &str,
@@ -700,11 +756,19 @@ fn modify_gameinfo_for_replacement(
     let content = std::fs::read_to_string(gameinfo_path)
         .map_err(|e| format!("No se pudo leer gameinfo.txt: {e}"))?;
 
+    // Verificar si ya existe la entrada (idempotente).
+    let search_line = format!("\"Game\" \"{search_path}\"");
+    if content.lines().any(|l| l.trim() == search_line) {
+        return Ok(backup_path);
+    }
+
     let mut lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
 
-    // Estrategia 1: Buscar bloque "SearchPaths" con llaves anidadas.
-    let mut brace_depth = 0i32;
+    // Estrategia 1: Buscar bloque "SearchPaths" y insertar al principio
+    // (justo después de la llave de apertura del bloque).
     let mut in_search_paths = false;
+    let mut search_paths_brace_depth = 0i32;
+    let mut search_paths_open_brace_line = None;
 
     for (i, line) in lines.iter().enumerate() {
         let trimmed = line.trim();
@@ -712,25 +776,38 @@ fn modify_gameinfo_for_replacement(
         if !in_search_paths {
             if trimmed.contains("\"SearchPaths\"") {
                 in_search_paths = true;
-                brace_depth = 0;
+                search_paths_brace_depth = 0;
             }
             continue;
         }
 
         for ch in trimmed.chars() {
             match ch {
-                '{' => brace_depth += 1,
+                '{' => {
+                    search_paths_brace_depth += 1;
+                    if search_paths_brace_depth == 1 {
+                        search_paths_open_brace_line = Some(i);
+                    }
+                }
                 '}' => {
-                    brace_depth -= 1;
-                    if brace_depth == 0 {
-                        // Insertar antes del cierre del bloque SearchPaths.
-                        let indent = "        ";
-                        let new_line = format!(r#"{indent}"Game" "{search_path}""#);
-                        lines.insert(i, new_line);
-                        let new_content = lines.join("\n");
-                        std::fs::write(gameinfo_path, &new_content)
-                            .map_err(|e| format!("No se pudo escribir gameinfo.txt: {e}"))?;
-                        return Ok(backup_path);
+                    search_paths_brace_depth -= 1;
+                    if search_paths_brace_depth == 0 {
+                        // Insertar justo después de la llave de apertura del
+                        // bloque SearchPaths.
+                        if let Some(open_line) = search_paths_open_brace_line {
+                            let indent = "\t\t\t";
+                            let new_line =
+                                format!(r#"{indent}"Game" "{search_path}""#);
+                            lines.insert(open_line + 1, new_line);
+                            let new_content = lines.join("\n");
+                            std::fs::write(gameinfo_path, &new_content)
+                                .map_err(|e| {
+                                    format!(
+                                        "No se pudo escribir gameinfo.txt: {e}"
+                                    )
+                                })?;
+                            return Ok(backup_path);
+                        }
                     }
                 }
                 _ => {}
@@ -740,8 +817,8 @@ fn modify_gameinfo_for_replacement(
 
     // Estrategia 2: No se encontró SearchPaths. Buscar "FileSystem" y agregar
     // un bloque SearchPaths dentro de él.
-    let mut brace_depth = 0i32;
     let mut in_filesystem = false;
+    let mut filesystem_brace_depth = 0i32;
 
     for (i, line) in lines.iter().enumerate() {
         let trimmed = line.trim();
@@ -749,31 +826,38 @@ fn modify_gameinfo_for_replacement(
         if !in_filesystem {
             if trimmed.contains("\"FileSystem\"") {
                 in_filesystem = true;
-                brace_depth = 0;
+                filesystem_brace_depth = 0;
             }
             continue;
         }
 
         for ch in trimmed.chars() {
             match ch {
-                '{' => brace_depth += 1,
+                '{' => {
+                    filesystem_brace_depth += 1;
+                }
                 '}' => {
-                    brace_depth -= 1;
-                    if brace_depth == 0 {
+                    filesystem_brace_depth -= 1;
+                    if filesystem_brace_depth == 0 {
                         // Insertar antes del cierre de FileSystem.
-                        let indent = "        ";
+                        let indent = "\t\t";
                         let new_lines = vec![
                             format!(r#"{indent}"SearchPaths""#),
                             format!(r#"{indent}{{""#),
-                            format!(r#"{indent}    "Game" "{search_path}""#),
+                            format!(r#"{indent}\t"Game" "{search_path}""#),
                             format!(r#"{indent}}}"#),
                         ];
-                        for (offset, nl) in new_lines.into_iter().enumerate() {
+                        for (offset, nl) in new_lines.into_iter().enumerate()
+                        {
                             lines.insert(i + offset, nl);
                         }
                         let new_content = lines.join("\n");
                         std::fs::write(gameinfo_path, &new_content)
-                            .map_err(|e| format!("No se pudo escribir gameinfo.txt: {e}"))?;
+                            .map_err(|e| {
+                                format!(
+                                    "No se pudo escribir gameinfo.txt: {e}"
+                                )
+                            })?;
                         return Ok(backup_path);
                     }
                 }
