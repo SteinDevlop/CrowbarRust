@@ -565,17 +565,14 @@ pub fn view_model_impl(
     model_path: &str,
     sink: &dyn ProgressSink,
 ) -> Result<(), String> {
-    let viewer = game
-        .model_viewer
-        .as_ref()
-        .ok_or_else(|| {
-            let msg = "No hay visor configurado para este juego";
-            sink.report(ProgressEvent::Failed(
-                RelPath::new(model_path).unwrap_or_else(|_| RelPath::new("").unwrap()),
-                msg.to_string(),
-            ));
-            msg.to_string()
-        })?;
+    let viewer = game.model_viewer.as_ref().ok_or_else(|| {
+        let msg = "No hay visor configurado para este juego";
+        sink.report(ProgressEvent::Failed(
+            RelPath::new(model_path).unwrap_or_else(|_| RelPath::new("").unwrap()),
+            msg.to_string(),
+        ));
+        msg.to_string()
+    })?;
     let cancel = SkipFlag::default();
     let runner = GuiToolRunner;
 
@@ -679,6 +676,10 @@ pub fn view_model_impl(
 ///
 /// Hace un backup del archivo original y retorna su ruta para poder revertir
 /// después.
+///
+/// Si no encuentra un bloque `SearchPaths`, busca el bloque `FileSystem` y
+/// agrega uno nuevo dentro. Si no encuentra `FileSystem`, agrega ambos al
+/// final del archivo.
 fn modify_gameinfo_for_replacement(
     gameinfo_path: &std::path::Path,
     search_path: &str,
@@ -689,15 +690,12 @@ fn modify_gameinfo_for_replacement(
         return Err(format!("No se pudo hacer backup de gameinfo.txt: {e}"));
     }
 
-    let content = std::fs::read_to_string(gameinfo_path).map_err(|e| {
-        format!("No se pudo leer gameinfo.txt: {e}")
-    })?;
+    let content = std::fs::read_to_string(gameinfo_path)
+        .map_err(|e| format!("No se pudo leer gameinfo.txt: {e}"))?;
 
-    let mut lines: Vec<&str> = content.lines().collect();
+    let mut lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
 
-    // Encontrar el bloque "SearchPaths" contando llaves anidadas.
-    // Buscamos una línea que contenga "SearchPaths" y luego el llave de
-    // cierre correspondiente al nivel de anidamiento correcto.
+    // Estrategia 1: Buscar bloque "SearchPaths" con llaves anidadas.
     let mut brace_depth = 0i32;
     let mut in_search_paths = false;
 
@@ -712,22 +710,19 @@ fn modify_gameinfo_for_replacement(
             continue;
         }
 
-        // Contar llaves dentro del bloque SearchPaths.
         for ch in trimmed.chars() {
             match ch {
                 '{' => brace_depth += 1,
                 '}' => {
                     brace_depth -= 1;
                     if brace_depth == 0 {
-                        // Encontramos el cierre del bloque SearchPaths.
-                        // Insertar antes de esta línea.
+                        // Insertar antes del cierre del bloque SearchPaths.
                         let indent = "        ";
                         let new_line = format!(r#"{indent}"Game" "{search_path}""#);
-                        lines.insert(i, &new_line);
+                        lines.insert(i, new_line);
                         let new_content = lines.join("\n");
-                        std::fs::write(gameinfo_path, &new_content).map_err(|e| {
-                            format!("No se pudo escribir gameinfo.txt: {e}")
-                        })?;
+                        std::fs::write(gameinfo_path, &new_content)
+                            .map_err(|e| format!("No se pudo escribir gameinfo.txt: {e}"))?;
                         return Ok(backup_path);
                     }
                 }
@@ -736,8 +731,69 @@ fn modify_gameinfo_for_replacement(
         }
     }
 
-    // Si no se encontró el cierre, algo anda mal con el formato.
-    Err("No se encontró el bloque SearchPaths en gameinfo.txt".to_string())
+    // Estrategia 2: No se encontró SearchPaths. Buscar "FileSystem" y agregar
+    // un bloque SearchPaths dentro de él.
+    let mut brace_depth = 0i32;
+    let mut in_filesystem = false;
+
+    for (i, line) in lines.iter().enumerate() {
+        let trimmed = line.trim();
+
+        if !in_filesystem {
+            if trimmed.contains("\"FileSystem\"") {
+                in_filesystem = true;
+                brace_depth = 0;
+            }
+            continue;
+        }
+
+        for ch in trimmed.chars() {
+            match ch {
+                '{' => brace_depth += 1,
+                '}' => {
+                    brace_depth -= 1;
+                    if brace_depth == 0 {
+                        // Insertar antes del cierre de FileSystem.
+                        let indent = "        ";
+                        let new_lines = vec![
+                            format!(r#"{indent}"SearchPaths""#),
+                            format!(r#"{indent}{{""#),
+                            format!(r#"{indent}    "Game" "{search_path}""#),
+                            format!(r#"{indent}}}"#),
+                        ];
+                        for (offset, nl) in new_lines.into_iter().enumerate() {
+                            lines.insert(i + offset, nl);
+                        }
+                        let new_content = lines.join("\n");
+                        std::fs::write(gameinfo_path, &new_content)
+                            .map_err(|e| format!("No se pudo escribir gameinfo.txt: {e}"))?;
+                        return Ok(backup_path);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // Estrategia 3: No se encontró ni SearchPaths ni FileSystem. Agregar al
+    // final del archivo.
+    let new_lines: Vec<String> = vec![
+        "".to_string(),
+        "\"FileSystem\"".to_string(),
+        "{".to_string(),
+        "    \"SearchPaths\"".to_string(),
+        "    {".to_string(),
+        format!(r#"        "Game" "{search_path}""#),
+        "    }".to_string(),
+        "}".to_string(),
+    ];
+    for nl in new_lines {
+        lines.push(nl);
+    }
+    let new_content = lines.join("\n");
+    std::fs::write(gameinfo_path, &new_content)
+        .map_err(|e| format!("No se pudo escribir gameinfo.txt: {e}"))?;
+    Ok(backup_path)
 }
 
 /// Caso de uso: desempaquetar un paquete (sin estado mutable).

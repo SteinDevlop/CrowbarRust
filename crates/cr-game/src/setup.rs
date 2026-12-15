@@ -80,24 +80,22 @@ pub fn detect(library: &Path) -> Result<Vec<GameSetup>, crate::keyvalues::KvErro
                 }
 
                 // Buscar studiomdl en bin/ del juego o en bin/ del padre.
-                let studiomdl = find_tool(&game_dir, STUDIOMDL_NAMES)
-                    .or_else(|| {
-                        game_dir
-                            .parent()
-                            .and_then(|p| find_tool(p, STUDIOMDL_NAMES))
-                    });
+                let studiomdl = find_tool(&game_dir, STUDIOMDL_NAMES).or_else(|| {
+                    game_dir
+                        .parent()
+                        .and_then(|p| find_tool(p, STUDIOMDL_NAMES))
+                });
 
                 let studiomdl = match studiomdl {
                     Some(p) => p,
                     None => continue,
                 };
 
-                let model_viewer = find_tool(&game_dir, MODEL_VIEWER_NAMES)
-                    .or_else(|| {
-                        game_dir
-                            .parent()
-                            .and_then(|p| find_tool(p, MODEL_VIEWER_NAMES))
-                    });
+                let model_viewer = find_tool(&game_dir, MODEL_VIEWER_NAMES).or_else(|| {
+                    game_dir
+                        .parent()
+                        .and_then(|p| find_tool(p, MODEL_VIEWER_NAMES))
+                });
 
                 let name = game_dir
                     .file_name()
