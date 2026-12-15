@@ -629,19 +629,26 @@ pub fn view_model_impl(
     // Lanzar HLMV apuntando al juego original (que tiene el gameinfo.txt
     // modificado para incluir la carpeta temporal como ruta de búsqueda).
     let game_dir_str = game.game_dir.to_string_lossy().to_string();
-    let model_relative_str = model_file_name;
+    let model_full_str = temp_model_path.to_string_lossy().to_string();
+
+    sink.report(ProgressEvent::Line(format!(
+        "Lanzando HLMV: {} -olddialogs -game \"{}\" \"{}\"",
+        viewer.display(),
+        game_dir_str,
+        model_full_str
+    )));
 
     let args: Vec<OsString> = vec![
         OsString::from("-olddialogs"),
         OsString::from("-game"),
         OsString::from(game_dir_str),
-        OsString::from(model_relative_str),
+        OsString::from(model_full_str),
     ];
 
     let command = ToolCommand {
         program: viewer.clone(),
         args,
-        working_dir: Some(temp_models_dir.clone()),
+        working_dir: Some(game.game_dir.clone()),
         env: Vec::new(),
     };
     let result = runner.run(&command, sink, &cancel);

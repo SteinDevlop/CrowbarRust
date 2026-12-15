@@ -48,26 +48,22 @@ fn view_l4d2_bolter_mdl() {
     for g in &games {
         println!(
             "  - {} | studiomdl: {:?} | viewer: {:?}",
-            g.name,
-            g.studiomdl,
-            g.model_viewer
+            g.name, g.studiomdl, g.model_viewer
         );
     }
 
     let l4d2 = games
         .iter()
-        .find(|g| g.name.contains("Left 4 Dead 2"))
+        .find(|g| g.name.to_lowercase().contains("left4dead2"))
         .expect("Left 4 Dead 2 no fue detectado. Verifica que la ruta de Steam sea correcta.");
 
-    let model_path = r"C:\Users\Steinman\Desktop\models\epangelmatikes\warhammer\bolter.mdl";
+    let model_path = r"C:\Program Files (x86)\Steam\steamapps\common\Left 4 Dead 2\left4dead2\models\survivors\survivor_producer.mdl";
     assert!(
         std::path::Path::new(model_path).is_file(),
         "El modelo no existe en la ruta especificada: {model_path}"
     );
 
-    println!(
-        "Lanzando view_model_impl para L4D2 con modelo: {model_path}"
-    );
+    println!("Lanzando view_model_impl para L4D2 con modelo: {model_path}");
 
     let sink = TestSink::new();
     let result = view_model_impl(l4d2, model_path, &sink);
@@ -87,7 +83,11 @@ fn view_l4d2_bolter_mdl() {
     // Siempre imprimimos un resumen claro para el usuario.
     let events = sink.events();
     println!("\n=== RESUMEN DE LA PRUEBA ===");
-    println!("Juego detectado: {} ({})", l4d2.name, l4d2.game_dir.display());
+    println!(
+        "Juego detectado: {} ({})",
+        l4d2.name,
+        l4d2.game_dir.display()
+    );
     println!("Visor: {:?}", l4d2.model_viewer);
     println!("Modelo: {model_path}");
     println!("Eventos de progreso: {}", events.len());
