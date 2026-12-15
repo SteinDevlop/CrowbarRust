@@ -37,12 +37,7 @@ fn steam_common_dir(library: &Path) -> Option<PathBuf> {
         library.join("common"),
         library.to_path_buf(),
     ];
-    for c in candidates {
-        if c.is_dir() {
-            return Some(c);
-        }
-    }
-    None
+    candidates.into_iter().find(|c| c.is_dir())
 }
 
 /// Detecta juegos instalados en una biblioteca de Steam.
