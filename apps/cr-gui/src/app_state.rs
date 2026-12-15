@@ -571,6 +571,16 @@ pub fn view_model_impl(
     let cancel = SkipFlag::default();
     let runner = GuiToolRunner;
 
+    // Verificar que el modelo existe antes de lanzar el visor.
+    if !std::path::Path::new(model_path).is_file() {
+        let msg = format!("Modelo no encontrado: {model_path}");
+        sink.report(ProgressEvent::Failed(
+            RelPath::new(model_path).unwrap_or_else(|_| RelPath::new("").unwrap()),
+            msg.clone(),
+        ));
+        return Err(msg);
+    }
+
     // Argumentos iguales al legacy de Crowbar: -olddialogs -game "<ruta_del_juego>" <modelo>
     // El flag -game le dice a HLMV dónde buscar materiales, texturas y otros recursos.
     let game_path = game.game_dir.to_string_lossy().to_string();
@@ -589,7 +599,13 @@ pub fn view_model_impl(
     runner
         .run(&command, sink, &cancel)
         .map_err(|e| {
-            let msg = format!("{e:?}");
+            let msg = match e {
+                cr_app::tools::ToolError::Failed(code) => {
+                    format!("HLMV cerró con código de salida {code} (el visor es un programa externo; modelos de otros juegos pueden hacer que cierre inesperadamente)")
+                }
+                cr_app::tools::ToolError::Reported(msg) => format!("HLMV reportó: {msg}"),
+                other => format!("{other:?}"),
+            };
             if let Ok(rp) = RelPath::new(model_path) {
                 sink.report(ProgressEvent::Failed(rp, msg.clone()));
             }
