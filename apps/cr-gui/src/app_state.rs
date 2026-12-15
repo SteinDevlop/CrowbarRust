@@ -552,6 +552,12 @@ pub fn decompile_model_impl(
 }
 
 /// Caso de uso: ver un modelo en el visor del juego (sin estado mutable).
+///
+/// Replica el comportamiento "View as replacement" de Crowbar legacy: copia
+/// el modelo a una carpeta temporal dentro del juego
+/// (`<game_dir>/crowbar-gui-temp/models/`) y lanza HLMV con `-game`
+/// apuntando a esa carpeta temporal, para que el visor encuentre el modelo
+/// y sus recursos dentro del contexto del juego.
 pub fn view_model_impl(
     game: &GameSetup,
     model_path: &str,
@@ -572,7 +578,8 @@ pub fn view_model_impl(
     let runner = GuiToolRunner;
 
     // Verificar que el modelo existe antes de lanzar el visor.
-    if !std::path::Path::new(model_path).is_file() {
+    let model_path_buf = std::path::PathBuf::from(model_path);
+    if !model_path_buf.is_file() {
         let msg = format!("Modelo no encontrado: {model_path}");
         sink.report(ProgressEvent::Failed(
             RelPath::new(model_path).unwrap_or_else(|_| RelPath::new("").unwrap()),
@@ -581,19 +588,54 @@ pub fn view_model_impl(
         return Err(msg);
     }
 
-    // Argumentos iguales al legacy de Crowbar: -olddialogs -game "<ruta_del_juego>" <modelo>
-    // El flag -game le dice a HLMV dónde buscar materiales, texturas y otros recursos.
-    let game_path = game.game_dir.to_string_lossy().to_string();
+    // --- "View as replacement" como el legacy de Crowbar ---
+    // Copiamos el modelo a una carpeta temporal dentro del juego para que
+    // HLMV pueda encontrarlo dentro del contexto del juego.
+    let temp_game_dir = game.game_dir.join("crowbar-gui-temp");
+    let temp_models_dir = temp_game_dir.join("models");
+
+    let model_file_name = model_path_buf
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
+
+    let temp_model_path = temp_models_dir.join(&model_file_name);
+
+    // Crear directorios y copiar el modelo.
+    if let Err(e) = std::fs::create_dir_all(&temp_models_dir) {
+        let msg = format!("No se pudo crear carpeta temporal: {e}");
+        sink.report(ProgressEvent::Failed(
+            RelPath::new(model_path).unwrap_or_else(|_| RelPath::new("").unwrap()),
+            msg.clone(),
+        ));
+        return Err(msg);
+    }
+
+    if let Err(e) = std::fs::copy(&model_path_buf, &temp_model_path) {
+        let msg = format!("No se pudo copiar el modelo al entorno temporal: {e}");
+        sink.report(ProgressEvent::Failed(
+            RelPath::new(model_path).unwrap_or_else(|_| RelPath::new("").unwrap()),
+            msg.clone(),
+        ));
+        return Err(msg);
+    }
+
+    // Argumentos iguales al legacy de Crowbar en modo replacement:
+    // -olddialogs -game "<ruta_temp>" <modelo_relativo_desde_models>
+    let temp_game_path_str = temp_game_dir.to_string_lossy().to_string();
+    let model_relative_str = model_file_name;
+
     let mut args: Vec<OsString> = Vec::new();
     args.push(OsString::from("-olddialogs"));
     args.push(OsString::from("-game"));
-    args.push(OsString::from(game_path));
-    args.push(OsString::from(model_path));
+    args.push(OsString::from(temp_game_path_str));
+    args.push(OsString::from(model_relative_str));
 
     let command = ToolCommand {
         program: viewer.clone(),
         args,
-        working_dir: Some(game.game_dir.clone()),
+        working_dir: Some(temp_models_dir.clone()),
         env: Vec::new(),
     };
     runner
