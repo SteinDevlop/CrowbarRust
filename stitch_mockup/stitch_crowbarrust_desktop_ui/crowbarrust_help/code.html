@@ -1,0 +1,300 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CrowbarRust — Help</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#E8772E',
+        'light-on-primary': '#111317',
+        'light-primary-container': '#FDECE1',
+        'light-on-primary-container': '#8A3B08',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#1E293B',
+        'light-tertiary': '#0F766E',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#CCFBF1',
+        'light-on-tertiary-container': '#134E4A',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#F6F7F9',
+        'light-on-background': '#1C1E21',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#ECEEF2',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F7F9',
+        'light-surface-container': '#ECEEF2',
+        'light-surface-container-high': '#E4E7EC',
+        'light-surface-container-highest': '#DCE0E6',
+        'light-on-surface': '#1C1E21',
+        'light-surface-variant': '#E4E7EC',
+        'light-on-surface-variant': '#555C68',
+        'light-outline': '#8F95A0',
+        'light-outline-variant': '#D9DCE2',
+        'light-inverse-surface': '#1F2229',
+        'light-inverse-on-surface': '#E6E8EB',
+        'light-inverse-primary': '#E8772E',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#E8772E',
+        'dark-on-primary': '#111317',
+        'dark-primary-container': '#3B2214',
+        'dark-on-primary-container': '#FDBA8C',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#272B34',
+        'dark-on-secondary-container': '#E6E8EB',
+        'dark-tertiary': '#2DD4BF',
+        'dark-on-tertiary': '#042F2E',
+        'dark-tertiary-container': '#134E4A',
+        'dark-on-tertiary-container': '#CCFBF1',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FECACA',
+        'dark-background': '#16181D',
+        'dark-on-background': '#E6E8EB',
+        'dark-surface': '#1F2229',
+        'dark-surface-dim': '#121418',
+        'dark-surface-bright': '#272B34',
+        'dark-surface-container-lowest': '#121418',
+        'dark-surface-container-low': '#191C22',
+        'dark-surface-container': '#1F2229',
+        'dark-surface-container-high': '#272B34',
+        'dark-surface-container-highest': '#303540',
+        'dark-on-surface': '#E6E8EB',
+        'dark-surface-variant': '#272B34',
+        'dark-on-surface-variant': '#9CA3AF',
+        'dark-outline': '#666C7A',
+        'dark-outline-variant': '#2E333F',
+        'dark-inverse-surface': '#F6F7F9',
+        'dark-inverse-on-surface': '#1C1E21',
+        'dark-inverse-primary': '#E8772E',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '8px',
+        'xl': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-md': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-size: 16px; }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-light-surface-dim dark:bg-dark-surface-dim text-light-on-background dark:text-dark-on-background font-body flex items-start justify-center p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div id="app-window" style="width: 100%; max-width: 1100px; height: 720px;" class="bg-light-background dark:bg-dark-background border border-light-outline dark:border-dark-outline rounded-md flex overflow-hidden">
+
+    <!-- Slim Left Sidebar -->
+    <aside class="w-48 shrink-0 bg-light-surface dark:bg-dark-surface border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between">
+      <div class="p-gutter-sm flex flex-col gap-gutter-md overflow-y-auto">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <span class="w-6 h-6 bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary rounded-md inline-flex items-center justify-center font-title text-title-sm font-semibold" data-design-text-token="title-sm">C</span>
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">CrowbarRust</span>
+        </div>
+
+        <nav aria-label="Library" class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Library</span>
+          <a href="#setup-games" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">tune</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Set Up Games</span>
+          </a>
+          <a href="#download" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">download</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Download</span>
+          </a>
+          <a href="#unpack" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">folder_zip</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Unpack</span>
+          </a>
+        </nav>
+
+        <nav aria-label="Model" class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Model</span>
+          <a href="#preview" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">visibility</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Preview</span>
+          </a>
+          <a href="#decompile" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">unarchive</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Decompile</span>
+          </a>
+          <a href="#compile" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">build</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Compile</span>
+          </a>
+          <a href="#autorigger" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">accessibility_new</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Autorigger</span>
+          </a>
+          <a href="#view" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">view_in_ar</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">View</span>
+          </a>
+        </nav>
+
+        <nav aria-label="Release" class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Release</span>
+          <a href="#pack" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">inventory_2</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Pack</span>
+          </a>
+          <a href="#publish" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">cloud_upload</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Publish</span>
+          </a>
+        </nav>
+
+        <nav aria-label="App" class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-sm font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">App</span>
+          <a href="#options" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">settings</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Options</span>
+          </a>
+          <a href="#help" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container border border-light-primary dark:border-dark-primary">
+            <span class="material-symbols-outlined">help</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Help</span>
+          </a>
+          <a href="#about" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">info</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">About</span>
+          </a>
+          <a href="#update" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined">system_update_alt</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Update</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button id="theme-toggle" type="button" class="w-full flex items-center justify-between px-gutter-sm py-gutter-xs rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined">dark_mode</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Theme</span>
+          </span>
+          <span id="theme-label" class="font-mono text-mono-sm" data-design-text-token="mono-sm">Dark</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-0">
+
+      <main class="flex-1 min-h-0 overflow-y-auto p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between shrink-0">
+          <h1 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Help</h1>
+        </header>
+
+        <!-- Card 1: Guide -->
+        <section class="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex items-center gap-gutter-md shrink-0">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary rounded-md font-label text-label-md font-semibold hover:opacity-90 shrink-0">
+            <span class="material-symbols-outlined">menu_book</span>
+            <span data-design-text-token="label-md">Guide</span>
+          </button>
+          <p class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">
+            Open the online CrowbarRust documentation and community troubleshooting guide in your default browser.
+          </p>
+        </section>
+
+        <!-- Card 2: Documentation Links -->
+        <section class="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md shrink-0">
+          <h2 class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Documentation Links</h2>
+
+          <div class="grid grid-cols-12 items-center gap-gutter-sm">
+            <a href="#tutorial" class="col-span-2 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline" data-design-text-token="label-md">Tutorial</a>
+            <span class="col-span-10 font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Step-by-step walkthrough for unpacking, decompiling, editing, and recompiling a Source MDL.</span>
+          </div>
+          <div class="grid grid-cols-12 items-center gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <a href="#contents" class="col-span-2 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline" data-design-text-token="label-md">Contents</a>
+            <span class="col-span-10 font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Complete reference of every tab, checkbox, and command-line option in CrowbarRust.</span>
+          </div>
+          <div class="grid grid-cols-12 items-center gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <a href="#index" class="col-span-2 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline" data-design-text-token="label-md">Index</a>
+            <span class="col-span-10 font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Alphabetical index of Source and GoldSource file formats, QC commands, and error codes.</span>
+          </div>
+          <div class="grid grid-cols-12 items-center gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <a href="#tips" class="col-span-2 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline" data-design-text-token="label-md">Tips</a>
+            <span class="col-span-10 font-body text-body-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-md">Practical advice on DefineBones, UV conversion, and avoiding common StudioMDL compiler pitfalls.</span>
+          </div>
+        </section>
+      </main>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeLabel = document.getElementById('theme-label');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          const isDark = document.documentElement.classList.toggle('dark');
+          if (themeLabel) themeLabel.textContent = isDark ? 'Dark' : 'Light';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
